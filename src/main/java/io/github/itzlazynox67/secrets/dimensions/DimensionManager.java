@@ -77,7 +77,7 @@ public final class DimensionManager implements Listener {
     }
 
     private void configureWorld(World world, boolean dark) {
-        world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
+        world.setGameRule(GameRule.DO_MOB_SPAWNING, true);
         world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
         world.setTime(dark ? 18000L : 6000L);
