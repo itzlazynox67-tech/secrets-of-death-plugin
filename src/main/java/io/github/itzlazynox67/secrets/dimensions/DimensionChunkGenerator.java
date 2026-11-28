@@ -77,9 +77,9 @@ public final class DimensionChunkGenerator extends ChunkGenerator {
 
         // Each cell has one enormous continent. The 1,024-block spacing leaves
         // broad open sky between continents while supporting very large builds.
-        int minCellX = Math.floorDiv(startX - 430, 1024);
+        int minCellX = Math.floorDiv(startX - 490, 1024);
         int maxCellX = Math.floorDiv(startX + 15 + 430, 1024);
-        int minCellZ = Math.floorDiv(startZ - 430, 1024);
+        int minCellZ = Math.floorDiv(startZ - 490, 1024);
         int maxCellZ = Math.floorDiv(startZ + 15 + 430, 1024);
 
         for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
