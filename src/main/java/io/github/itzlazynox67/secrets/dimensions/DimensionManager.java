@@ -5,6 +5,8 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -49,7 +51,10 @@ public final class DimensionManager implements Listener {
         buildHonoredIslands();
 
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        wardenTask = Bukkit.getScheduler().runTaskTimer(plugin, this::trySpawnWardens, 200L, 200L);
+        wardenTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            trySpawnWardens();
+            applyDisgraceDarkness();
+        }, 200L, 100L);
         plugin.getLogger().info("Disgrace and Honored dimensions enabled.");
     }
 
@@ -246,6 +251,12 @@ public final class DimensionManager implements Listener {
             }
         }
         world.getBlockAt(x, y + 5, z).setType(Material.PINK_PETALS, false);
+    }
+
+    private void applyDisgraceDarkness() {
+        for (Player player : disgrace.getPlayers()) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 260, 0, false, false, false));
+        }
     }
 
     private void trySpawnWardens() {
