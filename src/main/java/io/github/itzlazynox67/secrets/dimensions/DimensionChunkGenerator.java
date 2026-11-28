@@ -33,11 +33,13 @@ public final class DimensionChunkGenerator extends ChunkGenerator {
                 int x = chunkX * 16 + lx;
                 int z = chunkZ * 16 + lz;
                 double continental = noise2(x * 0.0018 + 1200, z * 0.0018 - 800);
-                double hills = noise2(x * 0.004, z * 0.004) * 9
-                        + noise2(x * 0.015, z * 0.015) * 3
-                        + noise2(x * 0.045, z * 0.045) * 1.5;
-                double ridge = (1.0 - Math.abs(noise2(x * 0.006 - 400, z * 0.006 + 900))) * 2.5;
-                int surface = clamp(68 + (int) hills + (int) (continental * 9) + (int) ridge,
+                // Disgrace should feel like a broad, walkable dark world rather than
+                // a jagged cave field: keep elevation changes gentle and rolling.
+                double hills = noise2(x * 0.003, z * 0.003) * 4.5
+                        + noise2(x * 0.012, z * 0.012) * 1.6
+                        + noise2(x * 0.035, z * 0.035) * 0.8;
+                double ridge = (1.0 - Math.abs(noise2(x * 0.004 - 400, z * 0.004 + 900))) * 1.0;
+                int surface = clamp(68 + (int) hills + (int) (continental * 4) + (int) ridge,
                         minY + 18, maxY - 12);
 
                 double biomeNoise = noise2(x * 0.0012 + 500, z * 0.0012 + 500);
@@ -49,9 +51,11 @@ public final class DimensionChunkGenerator extends ChunkGenerator {
 
                 for (int y = minY; y <= surface; y++) {
                     int depth = surface - y;
-                    boolean cave = y > minY + 5 && y < surface - 5
-                            && noise3(x * 0.027, y * 0.038, z * 0.027) > 0.76
-                            && noise3(x * 0.061 + 30, y * 0.052, z * 0.061 - 30) > 0.22;
+                    // Keep caves uncommon, smaller, and well below the surface so
+                    // the landscape remains mostly solid and easy to traverse.
+                    boolean cave = y > minY + 8 && y < surface - 12
+                            && noise3(x * 0.027, y * 0.038, z * 0.027) > 0.88
+                            && noise3(x * 0.061 + 30, y * 0.052, z * 0.061 - 30) > 0.42;
                     if (cave) continue;
                     Material block;
                     if (y <= minY + 3) block = Material.BEDROCK;
