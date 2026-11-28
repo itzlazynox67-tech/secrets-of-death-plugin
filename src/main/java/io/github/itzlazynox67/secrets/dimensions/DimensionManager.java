@@ -44,6 +44,7 @@ public final class DimensionManager implements Listener {
         honored = createVoidWorld(HONORED_NAME);
         configureWorld(disgrace, true);
         configureWorld(honored, false);
+        createDisgraceGround(new Location(disgrace, 0, DIMENSION_SPAWN_Y, 0));
         buildDisgracePortal();
         buildHonoredIslands();
 
@@ -158,7 +159,7 @@ public final class DimensionManager implements Listener {
         }
         disgrace.getBlockAt(x + 1, y + 1, z).setType(Material.PURPLE_STAINED_GLASS, false);
         disgrace.getBlockAt(x + 1, y + 2, z).setType(Material.PURPLE_STAINED_GLASS, false);
-        disgrace.getBlockAt(x + 1, y - 1, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
+        for (int dx = -1; dx <= 3; dx++) {\n            for (int dz = -2; dz <= 2; dz++) {\n                disgrace.getBlockAt(dx, y - 1, dz).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);\n            }\n        }\n        disgrace.getBlockAt(x + 1, y - 1, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
         disgrace.getBlockAt(x, y - 1, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
         disgrace.getBlockAt(x + 2, y - 1, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
         disgrace.getBlockAt(x + 1, y + 4, z).setType(Material.SOUL_LANTERN, false);
