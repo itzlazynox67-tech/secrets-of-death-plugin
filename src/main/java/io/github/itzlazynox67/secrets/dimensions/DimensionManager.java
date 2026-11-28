@@ -11,7 +11,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Random;
@@ -20,7 +19,7 @@ public final class DimensionManager implements Listener {
     private static final String DISGRACE_NAME = "disgrace";
     private static final String HONORED_NAME = "honored";
     private static final int HONORED_TRIGGER_Y = 300;
-    private static final int HONORED_EXIT_Y = 55;
+    private static final int HONORED_EXIT_Y = -40;
     private static final int DIMENSION_SPAWN_Y = 80;
 
     private final SecretsPlugin plugin;
@@ -28,6 +27,7 @@ public final class DimensionManager implements Listener {
     private World disgrace;
     private World honored;
     private BukkitTask wardenTask;
+    private int disgracePortalY = 80;
 
     public DimensionManager(SecretsPlugin plugin) {
         this.plugin = plugin;
@@ -42,13 +42,15 @@ public final class DimensionManager implements Listener {
             return;
         }
 
-        disgrace = createVoidWorld(DISGRACE_NAME);
-        honored = createVoidWorld(HONORED_NAME);
+        disgrace = createDimensionWorld(DISGRACE_NAME, DimensionChunkGenerator.Type.DISGRACE);
+        honored = createDimensionWorld(HONORED_NAME, DimensionChunkGenerator.Type.HONORED);
         configureWorld(disgrace, true);
         configureWorld(honored, false);
-        createDisgraceGround(new Location(disgrace, 0, DIMENSION_SPAWN_Y, 0));
+        disgrace.getChunkAt(0, 0).load();
         buildDisgracePortal();
-        buildHonoredIslands();
+        DimensionChunkGenerator.SpawnPoint honoredSpawn = DimensionChunkGenerator.nearestHonoredSpawn(0, 0);
+        honored.getChunkAt(honoredSpawn.x() >> 4, honoredSpawn.z() >> 4).load();
+        honored.setSpawnLocation(honoredSpawn.x(), honored.getHighestBlockYAt(honoredSpawn.x(), honoredSpawn.z()) + 2, honoredSpawn.z());
 
         Bukkit.getPluginManager().registerEvents(this, plugin);
         wardenTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -62,12 +64,12 @@ public final class DimensionManager implements Listener {
         if (wardenTask != null) wardenTask.cancel();
     }
 
-    private World createVoidWorld(String name) {
+    private World createDimensionWorld(String name, DimensionChunkGenerator.Type type) {
         World existing = Bukkit.getWorld(name);
         if (existing != null) return existing;
         WorldCreator creator = new WorldCreator(name);
         creator.environment(World.Environment.NORMAL);
-        creator.generator(new VoidGenerator());
+        creator.generator(new DimensionChunkGenerator(type));
         creator.generateStructures(false);
         World world = Bukkit.createWorld(creator);
         if (world == null) throw new IllegalStateException("Could not create dimension world: " + name);
@@ -82,7 +84,7 @@ public final class DimensionManager implements Listener {
         world.setStorm(false);
         world.setThundering(false);
         world.setDifficulty(dark ? Difficulty.HARD : Difficulty.NORMAL);
-        world.setSpawnLocation(0, DIMENSION_SPAWN_Y, 0);
+        if (world.getName().equalsIgnoreCase(DISGRACE_NAME)) world.setSpawnLocation(0, DIMENSION_SPAWN_Y, 0);
     }
 
     @EventHandler
@@ -95,9 +97,7 @@ public final class DimensionManager implements Listener {
         if (world.equals(overworld)) {
             // Falling below the Overworld's legal floor simulates passing beneath bedrock.
             if (to.getY() <= overworld.getMinHeight() + 1) {
-                Location arrival = new Location(disgrace, to.getX(), DIMENSION_SPAWN_Y, to.getZ(),
-                        to.getYaw(), to.getPitch());
-                createDisgraceGround(arrival);
+                Location arrival = getDisgraceArrival(to.getX(), to.getZ(), to.getYaw(), to.getPitch());
                 player.teleport(arrival);
                 player.sendMessage(ChatColor.DARK_GRAY + "You have fallen into Disgrace.");
                 return;
@@ -105,9 +105,7 @@ public final class DimensionManager implements Listener {
 
             // The trigger is deliberately below the build ceiling so it works on standard Paper.
             if (to.getY() >= HONORED_TRIGGER_Y) {
-                Location arrival = new Location(honored, to.getX(), DIMENSION_SPAWN_Y, to.getZ(),
-                        to.getYaw(), to.getPitch());
-                createHonoredApproach(arrival);
+                Location arrival = getHonoredArrival(to.getX(), to.getZ(), to.getYaw(), to.getPitch());
                 player.teleport(arrival);
                 player.sendMessage(ChatColor.AQUA + "You have ascended into Honored.");
                 return;
@@ -145,14 +143,16 @@ public final class DimensionManager implements Listener {
     }
 
     private boolean isInsideDisgracePortal(Location location) {
-        if (location.getBlockY() < 80 || location.getBlockY() > 83) return false;
+        if (location.getBlockY() < disgracePortalY || location.getBlockY() > disgracePortalY + 3) return false;
         return Math.abs(location.getX() - 0.5) <= 1.25
                 && Math.abs(location.getZ() - 0.5) <= 1.25;
     }
 
     private void buildDisgracePortal() {
         // A single permanent exit portal at Disgrace spawn.
-        int x = 0, y = 80, z = 0;
+        int x = 0, z = 0;
+        disgracePortalY = disgrace.getHighestBlockYAt(1, 0) + 1;
+        int y = disgracePortalY;
         Material frame = Material.CRYING_OBSIDIAN;
         for (int yy = y; yy <= y + 3; yy++) {
             disgrace.getBlockAt(x, yy, z).setType(frame, false);
@@ -175,82 +175,21 @@ public final class DimensionManager implements Listener {
         disgrace.getBlockAt(x + 1, y + 4, z).setType(Material.SOUL_LANTERN, false);
     }
 
-    private void createDisgraceGround(Location center) {
-        int cx = center.getBlockX(), cz = center.getBlockZ(), y = 72;
-        Random random = new Random(((long) cx << 32) ^ cz);
-        Material[] palette = {Material.DEEPSLATE, Material.COBBLED_DEEPSLATE,
-                Material.POLISHED_BLACKSTONE, Material.BASALT, Material.BLACKSTONE,
-                Material.TUFF, Material.SOUL_SOIL};
-        for (int dx = -32; dx <= 32; dx++) {
-            for (int dz = -32; dz <= 32; dz++) {
-                double distance = Math.sqrt(dx * dx + dz * dz);
-                if (distance > 32) continue;
-                int top = y + (int) Math.round((random.nextDouble() - 0.5) * 3);
-                Material topBlock = palette[random.nextInt(palette.length)];
-                disgrace.getBlockAt(cx + dx, top, cz + dz).setType(topBlock, false);
-                disgrace.getBlockAt(cx + dx, top - 1, cz + dz).setType(Material.DEEPSLATE, false);
-                if (distance < 5) {
-                    disgrace.getBlockAt(cx + dx, top + 1, cz + dz).setType(Material.AIR, false);
-                }
-            }
-        }
-        center.setY(y + 2);
-        buildDisgracePortal();
+    private Location getDisgraceArrival(double x, double z, float yaw, float pitch) {
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        disgrace.getChunkAt(blockX >> 4, blockZ >> 4).load();
+        int surface = disgrace.getHighestBlockYAt(blockX, blockZ);
+        return new Location(disgrace, x, surface + 2.0, z, yaw, pitch);
     }
 
-    private void buildHonoredIslands() {
-        // Initial island group around the default entry point.
-        makeIsland(honored, 0, 112, 0, 10);
-        makeIsland(honored, 18, 137, 8, 7);
-        makeIsland(honored, -17, 158, -9, 8);
-        makeIsland(honored, 5, 184, -22, 6);
-        addCherryTree(honored, 0, 113, 0);
-    }
-
-    private void createHonoredApproach(Location arrival) {
-        int x = arrival.getBlockX(), z = arrival.getBlockZ();
-        makeIsland(honored, x, 112, z, 10);
-        makeIsland(honored, x + 18, 137, z + 8, 7);
-        makeIsland(honored, x - 17, 158, z - 9, 8);
-        addCherryTree(honored, x, 113, z);
-        arrival.setY(96);
-    }
-
-    private void makeIsland(World world, int cx, int y, int cz, int radius) {
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                double d = Math.sqrt(dx * dx + dz * dz);
-                if (d > radius) continue;
-                int depth = Math.max(2, (int) Math.ceil((1.0 - d / radius) * 5));
-                for (int dy = 0; dy <= depth; dy++) {
-                    Material material = dy == 0
-                            ? (d < radius * 0.65 ? Material.GRASS_BLOCK : Material.MOSS_BLOCK)
-                            : (dy == depth ? Material.CALCITE : Material.QUARTZ_BLOCK);
-                    world.getBlockAt(cx + dx, y - dy, cz + dz).setType(material, false);
-                }
-                if (d < radius * 0.65) {
-                    world.getBlockAt(cx + dx, y + 1, cz + dz).setType(Material.SHORT_GRASS, false);
-                }
-            }
-        }
-        // Small quartz highlights around the island edge.
-        world.getBlockAt(cx, y + 1, cz).setType(Material.SEA_LANTERN, false);
-    }
-
-    private void addCherryTree(World world, int x, int y, int z) {
-        for (int dy = 1; dy <= 4; dy++) {
-            world.getBlockAt(x, y + dy, z).setType(Material.CHERRY_LOG, false);
-        }
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                for (int dy = 3; dy <= 5; dy++) {
-                    if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy - 4) <= 4) {
-                        world.getBlockAt(x + dx, y + dy, z + dz).setType(Material.CHERRY_LEAVES, false);
-                    }
-                }
-            }
-        }
-        world.getBlockAt(x, y + 5, z).setType(Material.PINK_PETALS, false);
+    private Location getHonoredArrival(double x, double z, float yaw, float pitch) {
+        DimensionChunkGenerator.SpawnPoint point =
+                DimensionChunkGenerator.nearestHonoredSpawn((int) Math.floor(x), (int) Math.floor(z));
+        honored.getChunkAt(point.x() >> 4, point.z() >> 4).load();
+        int surface = honored.getHighestBlockYAt(point.x(), point.z());
+        return new Location(honored, point.x() + 0.5, surface + 2.0,
+                point.z() + 0.5, yaw, pitch);
     }
 
     private void applyDisgraceDarkness() {
@@ -278,10 +217,4 @@ public final class DimensionManager implements Listener {
         }
     }
 
-    private static final class VoidGenerator extends ChunkGenerator {
-        @Override
-        public ChunkData generateChunkData(World world, Random random, int x, int z, BiomeGrid biome) {
-            return createChunkData(world);
-        }
-    }
 }
