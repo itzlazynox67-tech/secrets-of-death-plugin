@@ -14,12 +14,14 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.world.ChunkLoadEvent;
+import java.util.ArrayList;
+import java.util.List;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Random;
 
 public final class DimensionManager implements Listener {
-    private static final String DISGRACE_NAME = "disgrace_realm";
+    private static final String DISGRACE_NAME = "disgrace_wilds";
     private static final String HONORED_NAME = "honored_realm";
     private static final int HONORED_EXIT_Y = -40;
     private static final int DIMENSION_SPAWN_Y = 80;
@@ -49,12 +51,14 @@ public final class DimensionManager implements Listener {
         configureWorld(disgrace, true);
         configureWorld(honored, false);
         disgrace.getChunkAt(0, 0).load();
+        disgrace.setSpawnLocation(0, disgrace.getHighestBlockYAt(0, 0) + 2, 0);
         buildDisgracePortal();
         DimensionChunkGenerator.SpawnPoint honoredSpawn = DimensionChunkGenerator.nearestHonoredSpawn(0, 0);
         honored.getChunkAt(honoredSpawn.x() >> 4, honoredSpawn.z() >> 4).load();
         honored.setSpawnLocation(honoredSpawn.x(), honored.getHighestBlockYAt(honoredSpawn.x(), honoredSpawn.z()) + 2, honoredSpawn.z());
 
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        registerRuinCommand();
         wardenTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             trySpawnWardens();
             applyDisgraceDarkness();
@@ -130,6 +134,62 @@ public final class DimensionManager implements Listener {
     }
 
 
+    private void registerRuinCommand() {
+        if (plugin.getCommand("ruin") == null) {
+            plugin.getLogger().severe("Command 'ruin' is missing from plugin.yml.");
+            return;
+        }
+        plugin.getCommand("ruin").setExecutor((sender, command, label, args) -> {
+            if (!sender.hasPermission("secrets.admin")) {
+                sender.sendMessage(ChatColor.RED + "You do not have permission to use this command.");
+                return true;
+            }
+            if (args.length != 1 || !args[0].equalsIgnoreCase("locate")) {
+                sender.sendMessage(ChatColor.YELLOW + "Usage: /ruin locate");
+                return true;
+            }
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(ChatColor.RED + "Run this command in-game to find the nearest ruin.");
+                return true;
+            }
+            List<String> ruins = plugin.getConfig().getStringList("ancient-portal-ruins");
+            if (ruins.isEmpty()) {
+                player.sendMessage(ChatColor.RED + "No Ancient Portal ruins have generated yet. Explore unexplored Overworld chunks.");
+                return true;
+            }
+            String nearest = null;
+            double bestDistance = Double.MAX_VALUE;
+            for (String entry : ruins) {
+                String[] parts = entry.split(",");
+                if (parts.length != 3) continue;
+                try {
+                    int x = Integer.parseInt(parts[0]);
+                    int y = Integer.parseInt(parts[1]);
+                    int z = Integer.parseInt(parts[2]);
+                    double distance = player.getWorld().equals(overworld)
+                            ? player.getLocation().distanceSquared(new Location(overworld, x, y, z))
+                            : Double.MAX_VALUE;
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        nearest = entry;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Ignore invalid saved coordinates.
+                }
+            }
+            if (nearest == null) {
+                player.sendMessage(ChatColor.RED + "No valid saved ruin coordinates were found.");
+                return true;
+            }
+            String[] coords = nearest.split(",");
+            player.sendMessage(ChatColor.DARK_PURPLE + "Nearest Ancient Portal ruin: "
+                    + ChatColor.LIGHT_PURPLE + "X " + coords[0] + "  Y " + coords[1] + "  Z " + coords[2]);
+            player.sendMessage(ChatColor.GRAY + "Use /tp " + coords[0] + " " + coords[1] + " " + coords[2]
+                    + " to reach the chamber.");
+            return true;
+        });
+    }
+
     @EventHandler
     public void onNewOverworldChunk(ChunkLoadEvent event) {
         if (!event.isNewChunk() || overworld == null || !event.getWorld().equals(overworld)) return;
@@ -151,8 +211,14 @@ public final class DimensionManager implements Listener {
         int floorY = Math.max(overworld.getMinHeight() + 12,
                 surface - 24 - random.nextInt(18));
         buildAncientPortalRuin(x, floorY, z);
-        plugin.getLogger().info("Generated a hidden Ancient Portal ruin at "
-                + x + ", " + floorY + ", " + z);
+        List<String> ruins = new ArrayList<>(plugin.getConfig().getStringList("ancient-portal-ruins"));
+        String ruin = x + "," + floorY + "," + z;
+        if (!ruins.contains(ruin)) {
+            ruins.add(ruin);
+            plugin.getConfig().set("ancient-portal-ruins", ruins);
+            plugin.saveConfig();
+        }
+        plugin.getLogger().info("Generated a hidden Ancient Portal ruin at " + ruin);
     }
 
     private void buildAncientPortalRuin(int x, int y, int z) {
