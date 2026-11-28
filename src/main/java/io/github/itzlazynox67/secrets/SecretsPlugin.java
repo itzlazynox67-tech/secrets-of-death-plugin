@@ -1,8 +1,8 @@
 package io.github.itzlazynox67.secrets;
 
 import io.github.itzlazynox67.secrets.commands.ArtifactCommand;
-import io.github.itzlazynox67.secrets.dimensions.DimensionManager;
 import io.github.itzlazynox67.secrets.items.ArtifactRegistry;
+import io.github.itzlazynox67.secrets.items.EnchantedTotemListener;
 import io.github.itzlazynox67.secrets.items.ArtifactAbilityListener;
 import io.github.itzlazynox67.secrets.items.SilenceAbilityListener;
 import io.github.itzlazynox67.secrets.items.ShadowHarvesterAbilityListener;
@@ -31,13 +31,11 @@ public final class SecretsPlugin extends JavaPlugin {
     private MasterKeyAbilityListener masterKeyAbilityListener;
     private MidasBlessingManager midasBlessingManager;
     private MidasBlessingRevokeMenu midasBlessingRevokeMenu;
-    private DimensionManager dimensionManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        this.dimensionManager = new DimensionManager(this);
-        this.dimensionManager.enable();
+        getServer().getPluginManager().registerEvents(new EnchantedTotemListener(this), this);
         getServer().getPluginManager().registerEvents(new OrbitalTntVisibilityListener(this), this);
         getServer().getPluginManager().registerEvents(new OrbitalStrikeRod(this), this);
         this.artifactRegistry = new ArtifactRegistry(this);
@@ -79,7 +77,6 @@ public final class SecretsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (dimensionManager != null) dimensionManager.disable();
     }
 
     public boolean resetArtifactCooldowns(org.bukkit.entity.Player player, String artifactId) {
