@@ -44,6 +44,7 @@ public final class ArtifactRegistry {
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
+        register("enchanted_totem", "Enchanted Totem", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
         register("godswill", "God's Will", "minecraft:trident", "A special trident reward from the Cycletation artifact; strikes nearby players with lightning while raining.");
         register("explosion_gift", "Explosion Protection Gift", "modeling:explosion_gift", "A collectible token reserved for the planned protection feature.");
@@ -84,7 +85,7 @@ public final class ArtifactRegistry {
             case "speed_demon" -> Material.WARPED_FUNGUS_ON_A_STICK;
             case "master_key" -> Material.TRIPWIRE_HOOK;
             case "champions_blade", "tarnish_sword" -> Material.NETHERITE_SWORD;
-            case "midas_blessing" -> Material.TOTEM_OF_UNDYING;
+            case "midas_blessing", "enchanted_totem" -> Material.TOTEM_OF_UNDYING;
             case "godswill" -> Material.TRIDENT;
             case "cycletation" -> Material.WRITTEN_BOOK;
             case "death_helmet" -> Material.NETHERITE_HELMET;
@@ -111,6 +112,7 @@ public final class ArtifactRegistry {
             case "master_key" -> "&5&lMaster Key";
             case "champions_blade" -> "&b&lChampion's Blade";
             case "midas_blessing" -> "&e&lMidas Blessing";
+            case "enchanted_totem" -> "&5&lEnchanted Totem";
             case "godswill" -> "&b&lGod's Will";
             case "cycletation" -> "&b&lCycletation";
             default -> "&c&o" + definition.displayName();
@@ -232,6 +234,17 @@ public final class ArtifactRegistry {
         } else if (definition.id().equals("champions_blade")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(color("&8Standalone artifact"), color("&b&lChampion's Cause"), color("&7Sneak + right-click, then hit a player to invite them."), color("&7Right-click to manage members, tiers, and justice."), color("&7Owner: Strength III, Speed II, Fire Resistance."), color("&7Members: Strength III and protection from fellow members."), color("&8Hierarchy: LT5 through HT1")));
+        } else if (definition.id().equals("enchanted_totem")) {
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
+            meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+            meta.setLore(java.util.List.of(
+                    color("&8Legendary artifact"),
+                    color("&5&lEternal Resurrection"),
+                    color("&7Keep this totem in your offhand."),
+                    color("&7It activates like a Totem of Undying and returns after every pop."),
+                    color("&7You still take damage. Remove or drop it to lose its protection."),
+                    color("&8ID: enchanted_totem")
+            ));
         } else if (definition.id().equals("midas_blessing")) {
             meta.setLore(java.util.List.of(
                     color("&8Midas protection token"),
