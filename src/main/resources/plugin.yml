@@ -10,6 +10,10 @@ commands:
     description: Open the Secrets artifact menu and manage the collection.
     usage: /artifacts
     permission: secrets.op
+  ruin:
+    description: Locate the nearest generated Ancient Portal ruin.
+    usage: /ruin locate
+    permission: secrets.admin
 
 permissions:
   secrets.op:
