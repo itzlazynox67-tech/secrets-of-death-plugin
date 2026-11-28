@@ -11,6 +11,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Random;
@@ -18,7 +21,6 @@ import java.util.Random;
 public final class DimensionManager implements Listener {
     private static final String DISGRACE_NAME = "disgrace_realm";
     private static final String HONORED_NAME = "honored_realm";
-    private static final int HONORED_TRIGGER_Y = 300;
     private static final int HONORED_EXIT_Y = -40;
     private static final int DIMENSION_SPAWN_Y = 80;
 
@@ -103,13 +105,6 @@ public final class DimensionManager implements Listener {
                 return;
             }
 
-            // The trigger is deliberately below the build ceiling so it works on standard Paper.
-            if (to.getY() >= HONORED_TRIGGER_Y) {
-                Location arrival = getHonoredArrival(to.getX(), to.getZ(), to.getYaw(), to.getPitch());
-                player.teleport(arrival);
-                player.sendMessage(ChatColor.AQUA + "You have ascended into Honored.");
-                return;
-            }
         }
 
         if (world.equals(disgrace) && isInsideDisgracePortal(to)) {
@@ -132,6 +127,109 @@ public final class DimensionManager implements Listener {
                     : new Location(honored, to.getX(), DIMENSION_SPAWN_Y, to.getZ());
             player.teleport(safe);
         }
+    }
+
+
+    @EventHandler
+    public void onNewOverworldChunk(ChunkLoadEvent event) {
+        if (!event.isNewChunk() || overworld == null || !event.getWorld().equals(overworld)) return;
+
+        int chunkX = event.getChunk().getX();
+        int chunkZ = event.getChunk().getZ();
+        long seed = overworld.getSeed()
+                ^ ((long) chunkX * 341873128712L)
+                ^ ((long) chunkZ * 132897987541L);
+        Random random = new Random(seed);
+        // Very rare: roughly one ruin per 900 newly generated chunks.
+        if (random.nextInt(900) != 0) return;
+
+        int x = chunkX * 16 + 8;
+        int z = chunkZ * 16 + 8;
+        int surface = overworld.getHighestBlockYAt(x, z);
+        if (surface < overworld.getMinHeight() + 35) return;
+
+        int floorY = Math.max(overworld.getMinHeight() + 12,
+                surface - 24 - random.nextInt(18));
+        buildAncientPortalRuin(x, floorY, z);
+        plugin.getLogger().info("Generated a hidden Ancient Portal ruin at "
+                + x + ", " + floorY + ", " + z);
+    }
+
+    private void buildAncientPortalRuin(int x, int y, int z) {
+        // A compact 9x7x9 chamber kept entirely underground.
+        Material[] wallPalette = {
+                Material.DEEPSLATE_BRICKS, Material.CRACKED_DEEPSLATE_BRICKS,
+                Material.COBBLED_DEEPSLATE, Material.POLISHED_BLACKSTONE_BRICKS
+        };
+        Random random = new Random(overworld.getSeed() ^ (x * 73428767L) ^ (z * 912931L));
+
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                for (int dy = 0; dy <= 6; dy++) {
+                    boolean shell = dx == -4 || dx == 4 || dz == -4 || dz == 4 || dy == 0 || dy == 6;
+                    Block block = overworld.getBlockAt(x + dx, y + dy, z + dz);
+                    if (shell) {
+                        Material material;
+                        if (dy == 0) material = Material.POLISHED_DEEPSLATE;
+                        else if (dy == 6) material = Material.DEEPSLATE_TILES;
+                        else material = wallPalette[random.nextInt(wallPalette.length)];
+                        block.setType(material, false);
+                    } else {
+                        block.setType(Material.AIR, false);
+                    }
+                }
+            }
+        }
+
+        // Broken pillars and sculk growth make the chamber feel much older.
+        for (int side : new int[]{-3, 3}) {
+            overworld.getBlockAt(x + side, y + 1, z - 3).setType(Material.CHISELED_DEEPSLATE, false);
+            overworld.getBlockAt(x + side, y + 2, z - 3).setType(Material.SCULK, false);
+            overworld.getBlockAt(x + side, y + 1, z + 3).setType(Material.MOSSY_STONE_BRICKS, false);
+        }
+
+        // A unique, narrow arch: crying obsidian ribs, amethyst crown, and a
+        // purple-glass aperture. This is deliberately not a Nether portal shape.
+        for (int dy = 0; dy <= 5; dy++) {
+            overworld.getBlockAt(x - 2, y + dy, z).setType(Material.CRYING_OBSIDIAN, false);
+            overworld.getBlockAt(x + 2, y + dy, z).setType(Material.CRYING_OBSIDIAN, false);
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            overworld.getBlockAt(x + dx, y + 5, z).setType(Material.AMETHYST_BLOCK, false);
+            overworld.getBlockAt(x + dx, y, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
+            for (int dy = 1; dy <= 4; dy++) {
+                overworld.getBlockAt(x + dx, y + dy, z).setType(Material.PURPLE_STAINED_GLASS, false);
+            }
+        }
+        overworld.getBlockAt(x, y + 5, z - 1).setType(Material.AMETHYST_CLUSTER, false);
+        overworld.getBlockAt(x, y + 5, z + 1).setType(Material.AMETHYST_CLUSTER, false);
+        overworld.getBlockAt(x, y + 1, z + 2).setType(Material.AMETHYST_BLOCK, false);
+        overworld.getBlockAt(x, y + 2, z + 2).setType(Material.SOUL_LANTERN, false);
+        overworld.getBlockAt(x, y + 1, z - 3).setType(Material.CRYING_OBSIDIAN, false);
+        overworld.getBlockAt(x, y + 1, z + 3).setType(Material.CRYING_OBSIDIAN, false);
+    }
+
+    @EventHandler
+    public void onAncientPortalUse(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
+        Block clicked = event.getClickedBlock();
+        if (!clicked.getWorld().equals(overworld) || clicked.getType() != Material.AMETHYST_BLOCK) return;
+
+        // Only the pedestal directly in front of the complete portal arch activates it.
+        int x = clicked.getX();
+        int y = clicked.getY();
+        int z = clicked.getZ() - 2;
+        if (overworld.getBlockAt(x - 2, y - 1, z).getType() != Material.CRYING_OBSIDIAN
+                || overworld.getBlockAt(x + 2, y - 1, z).getType() != Material.CRYING_OBSIDIAN
+                || overworld.getBlockAt(x, y + 4, z).getType() != Material.AMETHYST_BLOCK
+                || overworld.getBlockAt(x, y, z).getType() != Material.PURPLE_STAINED_GLASS) return;
+
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        Location arrival = getHonoredArrival(player.getLocation().getX(), player.getLocation().getZ(),
+                player.getLocation().getYaw(), player.getLocation().getPitch());
+        player.teleport(arrival);
+        player.sendMessage(ChatColor.AQUA + "The ancient gateway carries you into Honored.");
     }
 
     @EventHandler
