@@ -13,7 +13,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.scheduler.BukkitTask;
-import net.kyori.adventure.text.Component;
 
 import java.util.Random;
 
@@ -93,11 +92,6 @@ public final class DimensionManager implements Listener {
         Location to = event.getTo();
         World world = player.getWorld();
 
-        // Show dimension-relative coordinates so the worlds feel far below/above the Overworld.
-        if (world.equals(disgrace) || world.equals(honored)) {
-            showDimensionCoordinates(player, to);
-        }
-
         if (world.equals(overworld)) {
             // Falling below the Overworld's legal floor simulates passing beneath bedrock.
             if (to.getY() <= overworld.getMinHeight() + 1) {
@@ -140,24 +134,6 @@ public final class DimensionManager implements Listener {
                     : new Location(honored, to.getX(), DIMENSION_SPAWN_Y, to.getZ());
             player.teleport(safe);
         }
-    }
-
-    private void showDimensionCoordinates(Player player, Location location) {
-        int displayedY;
-        String dimension;
-        if (location.getWorld().equals(disgrace)) {
-            // Disgrace spawn is physically at Y=74; display it as roughly Y=-120.
-            displayedY = location.getBlockY() - 194;
-            dimension = "Disgrace";
-        } else {
-            // Honored spawn is physically at Y=96; display it as Y=12,000.
-            displayedY = location.getBlockY() + 11904;
-            dimension = "Honored";
-        }
-
-        String coordinates = dimension + "  X: " + location.getBlockX()
-                + "  Y: " + displayedY + "  Z: " + location.getBlockZ();
-        player.sendActionBar(Component.text(coordinates));
     }
 
     @EventHandler
