@@ -1,6 +1,7 @@
 package io.github.itzlazynox67.secrets.dimensions;
 
 import org.bukkit.Material;
+import org.bukkit.block.Biome;
 import org.bukkit.World;
 import org.bukkit.generator.ChunkGenerator;
 
