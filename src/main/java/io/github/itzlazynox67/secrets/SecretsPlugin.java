@@ -1,6 +1,7 @@
 package io.github.itzlazynox67.secrets;
 
 import io.github.itzlazynox67.secrets.commands.ArtifactCommand;
+import io.github.itzlazynox67.secrets.dimensions.DimensionManager;
 import io.github.itzlazynox67.secrets.items.ArtifactRegistry;
 import io.github.itzlazynox67.secrets.items.ArtifactAbilityListener;
 import io.github.itzlazynox67.secrets.items.SilenceAbilityListener;
@@ -30,10 +31,13 @@ public final class SecretsPlugin extends JavaPlugin {
     private MasterKeyAbilityListener masterKeyAbilityListener;
     private MidasBlessingManager midasBlessingManager;
     private MidasBlessingRevokeMenu midasBlessingRevokeMenu;
+    private DimensionManager dimensionManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        this.dimensionManager = new DimensionManager(this);
+        this.dimensionManager.enable();
         getServer().getPluginManager().registerEvents(new OrbitalTntVisibilityListener(this), this);
         getServer().getPluginManager().registerEvents(new OrbitalStrikeRod(this), this);
         this.artifactRegistry = new ArtifactRegistry(this);
@@ -71,6 +75,11 @@ public final class SecretsPlugin extends JavaPlugin {
         command.setExecutor(handler);
         command.setTabCompleter(handler);
         getLogger().info("Artifacts enabled. Registered " + artifactRegistry.getDefinitions().size() + " collectible items.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (dimensionManager != null) dimensionManager.disable();
     }
 
     public boolean resetArtifactCooldowns(org.bukkit.entity.Player player, String artifactId) {
