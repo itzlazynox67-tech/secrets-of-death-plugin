@@ -16,8 +16,8 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.Random;
 
 public final class DimensionManager implements Listener {
-    private static final String DISGRACE_NAME = "disgrace";
-    private static final String HONORED_NAME = "honored";
+    private static final String DISGRACE_NAME = "disgrace_realm";
+    private static final String HONORED_NAME = "honored_realm";
     private static final int HONORED_TRIGGER_Y = 300;
     private static final int HONORED_EXIT_Y = -40;
     private static final int DIMENSION_SPAWN_Y = 80;
