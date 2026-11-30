@@ -79,13 +79,6 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         save();
         updateDisplay(player);
         player.sendMessage("§c❤ §fBLOOD MOON consumed one life. §e" + remaining + "§f remaining.");
-        if (remaining == 0) {
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline()) return;
-                if (player.isOp()) player.setGameMode(GameMode.SPECTATOR);
-                else player.kickPlayer("§cYou have run out of lives.");
-            });
-        }
         return true;
     }
 
