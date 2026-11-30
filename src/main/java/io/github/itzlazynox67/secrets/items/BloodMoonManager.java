@@ -68,7 +68,7 @@ public final class BloodMoonManager {
         saveCooldowns();
         active = true;
         Location impact = caster.getLocation().getBlock().getLocation().add(0.5, 0, 0.5);
-        caster.getWorld().broadcastMessage(ChatColor.DARK_RED + "" + ChatColor.BOLD + "A BLOOD MOON has been summoned!");
+        Bukkit.broadcastMessage(ChatColor.DARK_RED + "" + ChatColor.BOLD + "A BLOOD MOON has been summoned!");
         new DescentTask(impact, caster.getUniqueId()).runTaskTimer(plugin, 1L, 2L);
         return true;
     }
