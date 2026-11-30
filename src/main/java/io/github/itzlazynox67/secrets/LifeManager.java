@@ -24,7 +24,6 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private final Set<UUID> makers = new HashSet<>();
     private final Map<UUID, Location> makerRespawns = new HashMap<>();
     private Objective objective;
-    private Team lifeNametagTeam;
 
     public LifeManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -47,10 +46,6 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "§c❤ Lives");
         objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
 
-        // A shared scoreboard team prefix gives every viewer the same per-player
-        // heart color beside each nametag.
-        lifeNametagTeam = board.getTeam("artifacts_lives");
-        if (lifeNametagTeam == null) lifeNametagTeam = board.registerNewTeam("artifacts_lives");
     }
 
     private void initializePlayer(Player player) {
@@ -63,12 +58,16 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         String entry = player.getName();
         UUID id = player.getUniqueId();
 
-        if (!lifeNametagTeam.hasEntry(entry)) lifeNametagTeam.addEntry(entry);
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        String teamName = "al" + id.toString().replace("-", "").substring(0, 14);
+        Team nametagTeam = board.getTeam(teamName);
+        if (nametagTeam == null) nametagTeam = board.registerNewTeam(teamName);
+        if (!nametagTeam.hasEntry(entry)) nametagTeam.addEntry(entry);
 
         if (makers.contains(id)) {
             // Maker status is shown as a black heart and infinity symbol;
             // their numeric below-name score is hidden.
-            lifeNametagTeam.setPrefix("§0❤∞ ");
+            nametagTeam.setPrefix("§0❤∞ ");
             objective.getScore(entry).resetScore();
             return;
         }
