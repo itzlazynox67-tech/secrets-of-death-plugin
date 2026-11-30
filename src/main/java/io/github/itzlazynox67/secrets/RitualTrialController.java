@@ -190,17 +190,18 @@ public final class RitualTrialController implements Listener {
     }
 
     private void startWarden(Player player, Run run) {
-        player.sendMessage("§7Defeat the Warden's Echo inside the ritual boundary.");
-        Location spawn = safeSpawn(run.altar, 9);
-        Ravager echo = (Ravager) run.altar.getWorld().spawnEntity(spawn, EntityType.RAVAGER);
-        echo.setCustomName("§5Warden's Echo");
-        echo.setCustomNameVisible(true);
-        echo.setPersistent(false);
-        echo.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(90.0);
-        echo.setHealth(90.0);
-        tag(echo);
-        run.mobs.add(echo.getUniqueId());
-        echo.setTarget(player);
+        player.sendMessage("§7Defeat both Wardens inside the ritual boundary.");
+        run.remaining = 2;
+        for (int i = 0; i < 2; i++) {
+            Location spawn = safeSpawn(run.altar, 9);
+            Warden warden = (Warden) run.altar.getWorld().spawnEntity(spawn, EntityType.WARDEN);
+            warden.setCustomName("§5Warden " + (i + 1) + " of the Echo");
+            warden.setCustomNameVisible(true);
+            warden.setPersistent(false);
+            tag(warden);
+            run.mobs.add(warden.getUniqueId());
+            warden.setTarget(player);
+        }
     }
 
     @EventHandler
@@ -217,7 +218,9 @@ public final class RitualTrialController implements Listener {
                 player.sendActionBar("§cBlood wave " + run.wave + "/3 §8| §f" + run.remaining + " remaining");
                 if (run.remaining <= 0) Bukkit.getScheduler().runTaskLater(plugin, () -> spawnBloodWave(player, run), 30L);
             } else if (run.number == 5) {
-                succeed(player, run);
+                run.remaining--;
+                player.sendActionBar("§5Warden trial §8| §f" + Math.max(0, run.remaining) + " Wardens remaining");
+                if (run.remaining <= 0) succeed(player, run);
             }
             return;
         }

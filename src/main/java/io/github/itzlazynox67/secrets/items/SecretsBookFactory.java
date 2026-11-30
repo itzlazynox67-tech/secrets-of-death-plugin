@@ -109,7 +109,8 @@ public final class SecretsBookFactory {
                 PersistentDataType.STRING,
                 "book"
         );
-        NamespacedKey model = NamespacedKey.fromString(definition.modelId());
+        NamespacedKey model = NamespacedKey.fromString(evolved
+                ? "modeling:death_of_destruction_evolved" : definition.modelId());
         if (model != null) meta.setItemModel(model);
         item.setItemMeta(meta);
         return item;
