@@ -24,6 +24,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private final Set<UUID> makers = new HashSet<>();
     private final Map<UUID, Location> makerRespawns = new HashMap<>();
     private Objective objective;
+    private Team lifeNametagTeam;
 
     public LifeManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -45,6 +46,11 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         objective = board.getObjective("secrets_lives");
         if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "§c❤ Lives");
         objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+
+        // A shared scoreboard team prefix gives every viewer the same per-player
+        // heart color beside each nametag.
+        lifeNametagTeam = board.getTeam("artifacts_lives");
+        if (lifeNametagTeam == null) lifeNametagTeam = board.registerNewTeam("artifacts_lives");
     }
 
     private void initializePlayer(Player player) {
@@ -54,8 +60,29 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     private void updateDisplay(Player player) {
-        int value = makers.contains(player.getUniqueId()) ? 999 : lives.getOrDefault(player.getUniqueId(), STARTING_LIVES);
-        objective.getScore(player.getName()).setScore(value);
+        String entry = player.getName();
+        UUID id = player.getUniqueId();
+
+        if (!lifeNametagTeam.hasEntry(entry)) lifeNametagTeam.addEntry(entry);
+
+        if (makers.contains(id)) {
+            // Maker status is shown as a black heart and infinity symbol;
+            // their numeric below-name score is hidden.
+            lifeNametagTeam.setPrefix("§0❤∞ ");
+            objective.getScore(entry).resetScore();
+            return;
+        }
+
+        int value = getLives(id);
+        String heartColor = switch (value) {
+            case 5 -> "§c"; // red
+            case 4 -> "§6"; // orange/gold
+            case 3 -> "§e"; // yellow
+            case 2 -> "§7"; // gray
+            default -> "§8"; // dark gray at one life or fewer
+        };
+        lifeNametagTeam.setPrefix(heartColor + "❤ ");
+        objective.getScore(entry).setScore(value);
     }
 
     private void save() {
