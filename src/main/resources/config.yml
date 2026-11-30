@@ -19,3 +19,12 @@ resource-pack:
 
 messages:
   prefix: "&8[&cSecrets&8] &r"
+
+# BLOOD MOON: intentionally slow block destruction defaults.
+bloodmoon:
+  radius: 200
+  cooldown-days: 30
+  block-updates-per-tick: 16
+  ticks-between-processing-batches: 4
+  chunks-per-batch: 4
+  cooldowns: {}
