@@ -15,7 +15,8 @@
     "shadow_harvester": "modeling:shadow_harvester",
     "silence": "modeling:silence",
     "speed_demons_soul": "modeling:speed_demon",
-    "blood_moon_sphere": "modeling:blood_moon_sphere"
+    "blood_moon_sphere": "modeling:blood_moon_sphere",
+    "secrets_of_death_and_destruction_book_evolved": "modeling:death_of_destruction_evolved"
   },
   "equipment_asset_map": {
     "crown_worn_armor_texture": "modeling:crown_worn",
