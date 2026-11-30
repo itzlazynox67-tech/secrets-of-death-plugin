@@ -85,6 +85,10 @@ public final class SilenceAbilityListener implements Listener {
 
     private boolean isSilenceProtected(Player target) {
         if (hasSilence(target)) return true;
+        for (Player holder : Bukkit.getOnlinePlayers()) {
+            if (holder.equals(target) || !hasSilence(holder)) continue;
+            if (plugin.getConfig().getBoolean("silence.trusted." + holder.getUniqueId() + "." + target.getUniqueId(), false)) return true;
+        }
         org.bukkit.scoreboard.Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         org.bukkit.scoreboard.Team targetTeam = board.getEntryTeam(target.getName());
         if (targetTeam == null) return false;
@@ -98,7 +102,7 @@ public final class SilenceAbilityListener implements Listener {
 
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST, ignoreCancelled = true)
     public void preventDarknessAndBlindness(org.bukkit.event.entity.EntityPotionEffectEvent event) {
-        if (!(event.getEntity() instanceof Player player) || !hasSilence(player)) return;
+        if (!(event.getEntity() instanceof Player player) || !isSilenceProtected(player)) return;
         PotionEffect effect = event.getNewEffect();
         if (effect == null) return;
         PotionEffectType type = effect.getType();
@@ -128,13 +132,17 @@ public final class SilenceAbilityListener implements Listener {
 
     @EventHandler
     public void onSilenceUse(PlayerInteractEvent event) {
-        if (event.getHand() == null || event.getHand().name().equals("OFF_HAND")) return;
+        if (event.getHand() == null) return;
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Player player = event.getPlayer();
         ItemStack held = event.getItem();
         if (held == null || !held.hasItemMeta()
                 || !"silence".equals(held.getItemMeta().getPersistentDataContainer().get(artifactKey, PersistentDataType.STRING))) return;
         event.setCancelled(true);
+        if (event.getHand() == org.bukkit.inventory.EquipmentSlot.OFF_HAND) {
+            plugin.getSilenceTrustMenu().open(player);
+            return;
+        }
 
         boolean crouch = player.isSneaking();
         float pitch = player.getLocation().getPitch();
@@ -194,7 +202,7 @@ public final class SilenceAbilityListener implements Listener {
                         player.getWorld().spawnParticle(Particle.SCULK_SOUL, point, 5, 0.15, 0.15, 0.15, 0.01);
                         for (Entity entity : player.getWorld().getNearbyEntities(point, 2.5, 2.5, 2.5)) {
                             if (!(entity instanceof LivingEntity target) || target.equals(player) || !hit.add(target.getUniqueId())) continue;
-                            if (target instanceof Player victim && plugin.getProtectionManager().isProtected(victim)) continue;
+                            if (target instanceof Player victim && isSilenceProtected(victim)) continue;
                             piercingDamage(target, player, 40.0, 4.0);
                         }
                         step += 2;
@@ -210,7 +218,7 @@ public final class SilenceAbilityListener implements Listener {
         Location center = player.getLocation();
         for (Entity entity : player.getNearbyEntities(50, 50, 50)) {
             if (!(entity instanceof LivingEntity target) || target.equals(player)) continue;
-            if (target instanceof Player victim && plugin.getProtectionManager().isProtected(victim)) continue;
+            if (target instanceof Player victim && isSilenceProtected(victim)) continue;
             target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 600, 0));
             target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 600, 0));
             target.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 600, 0));
@@ -242,7 +250,7 @@ public final class SilenceAbilityListener implements Listener {
 
         for (Entity entity : center.getWorld().getNearbyEntities(center, 30, 30, 30)) {
             if (!(entity instanceof LivingEntity target) || target.equals(player)) continue;
-            if (target instanceof Player victim && plugin.getProtectionManager().isProtected(victim)) continue;
+            if (target instanceof Player victim && isSilenceProtected(victim)) continue;
             sculkDomainTraps.put(target.getUniqueId(), new DomainTrap(center.clone(), expiresAt));
             target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 1200, 0, true, false, true));
             target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 1200, 1, true, false, true));
@@ -388,7 +396,7 @@ public final class SilenceAbilityListener implements Listener {
                     landing.getWorld().playSound(landing, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 1.0f, 0.8f);
                     for (Entity entity : player.getNearbyEntities(100, 100, 100)) {
                         if (!(entity instanceof LivingEntity target) || target.equals(player) || !target.isOnGround()) continue;
-                        if (target instanceof Player victim && plugin.getProtectionManager().isProtected(victim)) continue;
+                        if (target instanceof Player victim && isSilenceProtected(victim)) continue;
                         piercingDamage(target, player, 20.0, 8.0);
                     }
                     groundSlamming.remove(player.getUniqueId());
@@ -479,7 +487,7 @@ public final class SilenceAbilityListener implements Listener {
         center.getWorld().playSound(origin, Sound.ENTITY_RAVAGER_ROAR, 1.2f, 0.8f);
         for (Entity entity : player.getNearbyEntities(5, 5, 5)) {
             if (entity instanceof LivingEntity target && !target.equals(player)) {
-                if (target instanceof Player victim && plugin.getProtectionManager().isProtected(victim)) continue;
+                if (target instanceof Player victim && isSilenceProtected(victim)) continue;
                 piercingDamage(target, player, 2.0, 12.0);
             }
         }
@@ -493,7 +501,7 @@ public final class SilenceAbilityListener implements Listener {
         for (Entity entity : player.getNearbyEntities(500, 500, 500)) {
             if (entity.equals(player)) continue;
             if (entity instanceof Player victim) {
-                if (plugin.getProtectionManager().isProtected(victim)) continue;
+                if (isSilenceProtected(victim)) continue;
                 victim.teleport(destination);
                 moved++;
             } else if (entity instanceof Warden warden) {
@@ -534,7 +542,7 @@ public final class SilenceAbilityListener implements Listener {
                     landing.getWorld().playSound(landing, Sound.ENTITY_DRAGON_FIREBALL_EXPLODE, 1.5f, 0.7f);
                     for (Entity entity : player.getNearbyEntities(150, 100, 150)) {
                         if (!(entity instanceof LivingEntity target) || target.equals(player)) continue;
-                        if (target instanceof Player victim && plugin.getProtectionManager().isProtected(victim)) continue;
+                        if (target instanceof Player victim && isSilenceProtected(victim)) continue;
                         piercingDamage(target, player, 40.0, 2.0);
                     }
                     groundSlamming.remove(player.getUniqueId());
@@ -668,6 +676,6 @@ public final class SilenceAbilityListener implements Listener {
     @EventHandler
     public void protectSilenceFallDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player) || event.getCause() != EntityDamageEvent.DamageCause.FALL) return;
-        if (hasSilence(player)) event.setCancelled(true);
+        if (isSilenceProtected(player)) event.setCancelled(true);
     }
 }
