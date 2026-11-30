@@ -54,8 +54,9 @@ public final class SilenceTrustShardListener implements Listener {
     private static boolean isShard(ItemStack item, NamespacedKey shardKey, NamespacedKey ownerKey, UUID owner) {
         if (item == null || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()) return false;
         var pdc = item.getItemMeta().getPersistentDataContainer();
+        String storedOwner = pdc.get(ownerKey, PersistentDataType.STRING);
         return pdc.has(shardKey, PersistentDataType.BYTE)
-                && owner.toString().equals(pdc.get(ownerKey, PersistentDataType.STRING));
+                && owner.toString().equals(storedOwner);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -63,10 +64,8 @@ public final class SilenceTrustShardListener implements Listener {
         if (!(event.getRightClicked() instanceof Player target)) return;
         Player giver = event.getPlayer();
         ItemStack item = giver.getInventory().getItem(event.getHand());
-        if (!isShard(item, shardKey, ownerKey, null)) {
-            if (item == null || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()
-                    || !item.getItemMeta().getPersistentDataContainer().has(shardKey, PersistentDataType.BYTE)) return;
-        }
+        if (item == null || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()
+                || !item.getItemMeta().getPersistentDataContainer().has(shardKey, PersistentDataType.BYTE)) return;
         String ownerText = item.getItemMeta().getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING);
         UUID owner;
         try { owner = UUID.fromString(ownerText); }
