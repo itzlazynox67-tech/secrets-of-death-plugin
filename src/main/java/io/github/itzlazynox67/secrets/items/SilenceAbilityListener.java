@@ -620,6 +620,7 @@ public final class SilenceAbilityListener implements Listener {
      * Player targets are left at or above the ability's configured minimum health.
      */
     private void piercingDamage(LivingEntity target, Player source, double amount, double minimumPlayerHealth) {
+        if (target instanceof Player victim && isSilenceProtected(victim)) return;
         double appliedDamage = amount;
         if (target instanceof Player victim) {
             appliedDamage = Math.min(amount, Math.max(0.0, victim.getHealth() - minimumPlayerHealth));
