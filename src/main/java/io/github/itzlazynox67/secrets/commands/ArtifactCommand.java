@@ -40,7 +40,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
         boolean bookAbilityAction = args.length == 2 && args[0].equalsIgnoreCase("claim")
-                && (args[1].toLowerCase(Locale.ROOT).startsWith("cycle_") || args[1].equalsIgnoreCase("bloodmoon"));
+                && (args[1].toLowerCase(Locale.ROOT).startsWith("cycle_") || args[1].toLowerCase(Locale.ROOT).startsWith("cycle_"));
         if (!sender.isOp() && !bookAbilityAction) {
             sender.sendMessage(msg("&cOnly server operators can use artifact commands."));
             return true;
@@ -63,8 +63,6 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "coords" -> coordinates(sender, args);
             case "reload" -> reload(sender);
             case "book" -> giveBookToSelf(sender);
-            case "bloodmoonbook" -> giveEvolvedBook(sender);
-            case "bloodmoon" -> bloodMoon(sender, args);
             case "protection" -> protection(sender, args);
             case "revoke" -> openRevokeMenu(sender);
             case "midasrevoke" -> openMidasRevokeMenu(sender);
@@ -151,27 +149,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
     }
 
 
-    private void bloodMoon(CommandSender sender, String[] args) {
-        if (args.length != 2 || !args[1].equalsIgnoreCase("stop")) {
-            sender.sendMessage(msg("&cUsage: /artifact bloodmoon stop"));
-            return;
-        }
-        if (!plugin.getBloodMoonManager().stop()) {
-            sender.sendMessage(msg("&eThere is no active BLOOD MOON to stop."));
-            return;
-        }
-        sender.sendMessage(msg("&aBLOOD MOON emergency stop activated."));
-    }
-
     private void resetCooldowns(CommandSender sender, String[] args) {
-        if (args.length == 2) {
-            Player target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) { sender.sendMessage(msg("&cThat player is not online.")); return; }
-            plugin.getBloodMoonManager().resetCooldown(target.getUniqueId());
-            sender.sendMessage(msg("&aReset BLOOD MOON cooldown for &f" + target.getName() + "&a."));
-            if (!sender.equals(target)) target.sendMessage(msg("&aYour BLOOD MOON cooldown was reset by an operator."));
-            return;
-        }
         if (args.length != 3) {
             sender.sendMessage(msg("&cUsage: /artifact resetcooldown <player> OR /artifacts resetcooldowns <player> <artifact>"));
             return;
@@ -215,10 +193,6 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(msg("&cSecrets armor cooldown: " + minutes + " minute(s) remaining."));
                 return;
             }
-        }
-        if (id.equals("bloodmoon")) {
-            plugin.getBloodMoonManager().activate(player);
-            return;
         }
         if (id.equals("hellfire")) {
             org.bukkit.entity.Fireball fireball = player.launchProjectile(org.bukkit.entity.Fireball.class);
@@ -442,14 +416,6 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(msg("&aYou received the Secrets book."));
     }
 
-    private void giveEvolvedBook(CommandSender sender) {
-        if (!requireAdmin(sender)) return;
-        if (!(sender instanceof Player player)) { sender.sendMessage(msg("&cOnly players can receive the evolved book directly.")); return; }
-        ArtifactDefinition definition = registry.get("book");
-        giveOrDrop(player, SecretsBookFactory.createEvolved(plugin, definition));
-        player.sendMessage(msg("&aYou received the evolved Secrets book with BLOOD MOON unlocked."));
-    }
-
     private void coordinates(CommandSender sender, String[] args) {
         if (args.length == 1) {
             String world = plugin.getConfig().getString("book.last-page-coordinate.world", "world");
@@ -510,9 +476,6 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(msg("&f/" + label + " list &7- List registered items"));
         sender.sendMessage(msg("&f/" + label + " info <item> &7- View item details"));
         sender.sendMessage(msg("&f/" + label + " book &7- Get the coordinate book"));
-        sender.sendMessage(msg("&f/" + label + " bloodmoonbook &7- Get an evolved test book (admin)"));
-        sender.sendMessage(msg("&f/" + label + " bloodmoon stop &7- Immediately stop an active BLOOD MOON (admin)"));
-        sender.sendMessage(msg("&f/" + label + " resetcooldown <player> &7- Reset BLOOD MOON cooldown"));
         sender.sendMessage(msg("&f/" + label + " coords &7- View book coordinates"));
         sender.sendMessage(msg("&f/" + label + " version &7- Show plugin version"));
         sender.sendMessage(msg("&f/" + label + " resetcooldowns <player> <artifact> &7- Reset an artifact's ability cooldowns"));
