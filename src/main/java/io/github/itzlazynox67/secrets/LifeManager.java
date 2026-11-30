@@ -3,6 +3,7 @@ package io.github.itzlazynox67.secrets;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Sound;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.*;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -96,7 +97,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             makerRespawns.put(id, player.getLocation().clone());
             return;
         }
-        int remaining = Math.max(0, getLives(id) - 1);
+        int currentLives = getLives(id);
+        if (currentLives == 1) {
+            // Distinct final-life death cue, audible around the death location.
+            player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_DEATH, 1.0f, 0.65f);
+        }
+        int remaining = Math.max(0, currentLives - 1);
         lives.put(id, remaining);
         save();
         if (remaining == 0) {
