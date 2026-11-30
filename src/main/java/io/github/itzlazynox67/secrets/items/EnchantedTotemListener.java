@@ -3,6 +3,9 @@ package io.github.itzlazynox67.secrets.items;
 import io.github.itzlazynox67.secrets.SecretsPlugin;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.Particle;
+import org.bukkit.Color;
+import org.bukkit.Location;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -18,6 +21,19 @@ public final class EnchantedTotemListener implements Listener {
     public EnchantedTotemListener(SecretsPlugin plugin) {
         this.plugin = plugin;
         this.artifactIdKey = new NamespacedKey(plugin, "collectible_id");
+        startImmortalityParticles();
+    }
+
+    private void startImmortalityParticles() {
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
+            for (Player player : plugin.getServer().getOnlinePlayers()) {
+                if (!isEnchantedTotem(player.getInventory().getItemInOffHand())) continue;
+                Location center = player.getLocation().add(0, 1.0, 0);
+                player.getWorld().spawnParticle(Particle.DUST, center, 3, 0.28, 0.42, 0.28, 0,
+                        new Particle.DustOptions(Color.fromRGB(190, 120, 255), 1.15f));
+                player.getWorld().spawnParticle(Particle.END_ROD, center, 1, 0.22, 0.35, 0.22, 0.005);
+            }
+        }, 10L, 10L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
