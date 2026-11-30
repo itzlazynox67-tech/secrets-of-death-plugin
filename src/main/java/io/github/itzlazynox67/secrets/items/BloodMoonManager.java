@@ -142,7 +142,7 @@ public final class BloodMoonManager {
             if (world == null) { removeSphere(); active = false; descentTask = null; cancel(); return; }
             age++;
             height = Math.max(2.0, height - 0.12);
-            visualRadius = Math.min(34.0, visualRadius + 0.055);
+            visualRadius = Math.min(50.0, visualRadius + 0.08);
             Location center = impact.clone().add(0, height, 0);
 
             // One textured ItemDisplay renders the entire sphere; no swarm of block/entity pieces.
@@ -192,10 +192,8 @@ public final class BloodMoonManager {
         private void impact(World world) {
             if (sphereDisplay != null) { sphereDisplay.remove(); sphereDisplay = null; }
             world.playSound(impact, Sound.ENTITY_GENERIC_EXPLODE, 4.0f, 0.55f);
-            world.spawnParticle(Particle.EXPLOSION, impact.clone().add(0, 1, 0), 1);
-            world.spawnParticle(Particle.DUST, impact.clone().add(0, 1, 0), 36,
-                    3.0, 1.0, 3.0, 0.02,
-                    new Particle.DustOptions(Color.fromRGB(190, 0, 20), 2.4f));
+            world.spawnParticle(Particle.EXPLOSION_EMITTER, impact.clone().add(0, 1, 0), 1);
+            new ExplosionVisualTask(world, impact.clone().add(0, 1, 0)).runTaskTimer(plugin, 1L, 3L);
 
             // Normal Bukkit damage lets Totems of Undying activate through vanilla mechanics.
             for (Player target : world.getPlayers()) {
@@ -210,6 +208,30 @@ public final class BloodMoonManager {
 
         private void removeSphere() {
             if (sphereDisplay != null) { sphereDisplay.remove(); sphereDisplay = null; }
+        }
+    }
+
+    /** A large 50-block-radius visual shockwave with a strict particle budget. */
+    private final class ExplosionVisualTask extends BukkitRunnable {
+        private final World world;
+        private final Location center;
+        private int age;
+        private static final int POINTS = 72;
+        private ExplosionVisualTask(World world, Location center) { this.world = world; this.center = center; }
+        @Override public void run() {
+            age++;
+            double radius = Math.min(50.0, age * 4.0);
+            Particle.DustOptions crimson = new Particle.DustOptions(Color.fromRGB(210, 0, 28), 2.8f);
+            Particle.DustOptions shadow = new Particle.DustOptions(Color.fromRGB(22, 0, 4), 2.2f);
+            for (int i = 0; i < POINTS; i++) {
+                double y = 1.0 - 2.0 * (i + 0.5) / POINTS;
+                double ring = Math.sqrt(1.0 - y * y);
+                double angle = Math.PI * (1.0 + Math.sqrt(5.0)) * i;
+                Location point = center.clone().add(Math.cos(angle) * ring * radius, y * radius, Math.sin(angle) * ring * radius);
+                world.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, i % 4 == 0 ? shadow : crimson);
+            }
+            if (age % 3 == 0) world.spawnParticle(Particle.CLOUD, center, 8, radius * 0.12, radius * 0.04, radius * 0.12, 0.01);
+            if (radius >= 50.0) cancel();
         }
     }
 
