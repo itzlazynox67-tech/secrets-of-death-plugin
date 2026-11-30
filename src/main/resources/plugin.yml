@@ -10,6 +10,7 @@ commands:
     description: Check and administer player lives and Maker status.
     usage: /lives [player|set|add|remove|maker|unmaker]
   artifacts:
+    aliases: [artifact]
     description: Open the Secrets artifact menu and manage the collection.
     usage: /artifacts
     permission: secrets.op
