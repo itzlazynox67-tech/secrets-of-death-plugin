@@ -31,26 +31,12 @@ public final class SecretsPlugin extends JavaPlugin {
     private MidasBlessingManager midasBlessingManager;
     private MidasBlessingRevokeMenu midasBlessingRevokeMenu;
     private LifeManager lifeManager;
-    private io.github.itzlazynox67.secrets.items.BloodMoonManager bloodMoonManager;
-    private TrialProgressManager trialProgressManager;
-    private RitualManager ritualManager;
-    private RitualTrialController ritualTrialController;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         this.lifeManager = new LifeManager(this);
         LifeManager lifeManager = this.lifeManager;
-        this.bloodMoonManager = new io.github.itzlazynox67.secrets.items.BloodMoonManager(this, lifeManager);
-        this.trialProgressManager = new TrialProgressManager(this);
-        this.ritualManager = new RitualManager(this);
-        PluginCommand ritualCommand = getCommand("ritual");
-        if (ritualCommand != null) ritualCommand.setExecutor(ritualManager);
-        getServer().getPluginManager().registerEvents(ritualManager, this);
-        this.ritualTrialController = new RitualTrialController(this);
-        getServer().getPluginManager().registerEvents(ritualTrialController, this);
-        PluginCommand trialCommand = getCommand("trial");
-        if (trialCommand != null) trialCommand.setExecutor(trialProgressManager);
         getServer().getPluginManager().registerEvents(lifeManager, this);
         PluginCommand livesCommand = getCommand("lives");
         if (livesCommand != null) { livesCommand.setExecutor(lifeManager); livesCommand.setTabCompleter(lifeManager); }
@@ -97,8 +83,6 @@ public final class SecretsPlugin extends JavaPlugin {
     public void onDisable() {
     }
 
-    public TrialProgressManager getTrialProgressManager() { return trialProgressManager; }
-    public RitualManager getRitualManager() { return ritualManager; }
 
     public boolean resetArtifactCooldowns(org.bukkit.entity.Player player, String artifactId) {
         if ("midas".equalsIgnoreCase(artifactId)) {
@@ -118,7 +102,6 @@ public final class SecretsPlugin extends JavaPlugin {
 
     public ExplosionProtectionManager getProtectionManager() { return protectionManager; }
     public LifeManager getLifeManager() { return lifeManager; }
-    public io.github.itzlazynox67.secrets.items.BloodMoonManager getBloodMoonManager() { return bloodMoonManager; }
     public MidasBlessingManager getMidasBlessingManager() { return midasBlessingManager; }
     public MidasBlessingRevokeMenu getMidasBlessingRevokeMenu() { return midasBlessingRevokeMenu; }
     public ArtifactRegistry getArtifactRegistry() { return artifactRegistry; }
