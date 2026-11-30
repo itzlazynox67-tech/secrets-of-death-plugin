@@ -1,0 +1,168 @@
+package io.github.itzlazynox67.secrets;
+
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.*;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.scoreboard.*;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.*;
+
+public final class LifeManager implements Listener, CommandExecutor, TabCompleter {
+    private static final int STARTING_LIVES = 5;
+    private final JavaPlugin plugin;
+    private final Map<UUID, Integer> lives = new HashMap<>();
+    private final Set<UUID> makers = new HashSet<>();
+    private final Map<UUID, Location> makerRespawns = new HashMap<>();
+    private Objective objective;
+
+    public LifeManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        FileConfiguration cfg = plugin.getConfig();
+        for (String key : cfg.getConfigurationSection("life-system.lives") == null
+                ? Collections.<String>emptySet() : cfg.getConfigurationSection("life-system.lives").getKeys(false)) {
+            try { lives.put(UUID.fromString(key), cfg.getInt("life-system.lives." + key, STARTING_LIVES)); }
+            catch (IllegalArgumentException ignored) {}
+        }
+        for (String key : cfg.getStringList("life-system.makers")) {
+            try { makers.add(UUID.fromString(key)); } catch (IllegalArgumentException ignored) {}
+        }
+        setupObjective();
+        Bukkit.getOnlinePlayers().forEach(this::initializePlayer);
+    }
+
+    private void setupObjective() {
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        objective = board.getObjective("secrets_lives");
+        if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "§c❤ Lives");
+        objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+    }
+
+    private void initializePlayer(Player player) {
+        lives.putIfAbsent(player.getUniqueId(), STARTING_LIVES);
+        updateDisplay(player);
+        save();
+    }
+
+    private void updateDisplay(Player player) {
+        int value = makers.contains(player.getUniqueId()) ? 999 : lives.getOrDefault(player.getUniqueId(), STARTING_LIVES);
+        objective.getScore(player.getName()).setScore(value);
+    }
+
+    private void save() {
+        for (Map.Entry<UUID, Integer> entry : lives.entrySet())
+            plugin.getConfig().set("life-system.lives." + entry.getKey(), entry.getValue());
+        List<String> makerIds = makers.stream().map(UUID::toString).toList();
+        plugin.getConfig().set("life-system.makers", makerIds);
+        plugin.saveConfig();
+    }
+
+    public int getLives(UUID id) { return lives.getOrDefault(id, STARTING_LIVES); }
+    public boolean isMaker(UUID id) { return makers.contains(id); }
+
+    @EventHandler public void onJoin(PlayerJoinEvent event) { initializePlayer(event.getPlayer()); }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        UUID id = player.getUniqueId();
+        if (makers.contains(id)) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+            event.setKeepLevel(true);
+            event.setDroppedExp(0);
+            makerRespawns.put(id, player.getLocation().clone());
+            return;
+        }
+        int remaining = Math.max(0, getLives(id) - 1);
+        lives.put(id, remaining);
+        save();
+        if (remaining == 0) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()) return;
+                if (player.isOp()) {
+                    player.setGameMode(GameMode.SPECTATOR);
+                    player.sendMessage("§cYou have used all 5 lives. You are now a spectator.");
+                } else {
+                    player.kickPlayer("§cYou have run out of lives.");
+                }
+            });
+        } else {
+            player.sendMessage("§c❤ §fYou have §e" + remaining + "§f lives remaining.");
+        }
+    }
+
+    @EventHandler public void onRespawn(PlayerRespawnEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        Location location = makerRespawns.remove(id);
+        if (makers.contains(id) && location != null) event.setRespawnLocation(location);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Player player = event.getPlayer();
+            if (player.isOnline()) updateDisplay(player);
+        });
+    }
+
+    @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 0) {
+            if (!(sender instanceof Player p)) { sender.sendMessage("Usage: /lives <player>"); return true; }
+            UUID id = p.getUniqueId();
+            sender.sendMessage(makers.contains(id) ? "§d∞ §fMaker — Infinite Lives" : "§c❤ §fLives: §e" + getLives(id) + "/5");
+            return true;
+        }
+        if (args.length == 1 && !args[0].equalsIgnoreCase("maker") && !args[0].equalsIgnoreCase("unmaker")) {
+            Player target = Bukkit.getPlayerExact(args[0]);
+            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
+            sender.sendMessage(makers.contains(target.getUniqueId()) ? target.getName() + ": Maker (∞)" : target.getName() + ": " + getLives(target.getUniqueId()) + " lives");
+            return true;
+        }
+        if (!sender.hasPermission("secrets.lives.admin")) { sender.sendMessage("§cYou don't have permission."); return true; }
+        String action = args[0].toLowerCase(Locale.ROOT);
+        if ((action.equals("maker") || action.equals("unmaker")) && args.length == 2) {
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
+            UUID id = target.getUniqueId();
+            if (action.equals("maker")) {
+                makers.add(id);
+                target.setGameMode(GameMode.SURVIVAL);
+                sender.sendMessage("§d" + target.getName() + " is now a Maker.");
+                target.sendMessage("§dYou have been given Maker status. You have infinite lives.");
+            } else {
+                makers.remove(id);
+                lives.putIfAbsent(id, STARTING_LIVES);
+                sender.sendMessage("§eMaker status removed from " + target.getName() + ".");
+                target.sendMessage("§eYour Maker status has been removed. Normal lives now apply.");
+            }
+            save(); updateDisplay(target); return true;
+        }
+        if (args.length == 3 && (action.equals("set") || action.equals("add") || action.equals("remove"))) {
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
+            int amount;
+            try { amount = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { sender.sendMessage("§cAmount must be a number."); return true; }
+            if (amount < 0) { sender.sendMessage("§cAmount cannot be negative."); return true; }
+            UUID id = target.getUniqueId();
+            int result = action.equals("set") ? amount : action.equals("add") ? getLives(id) + amount : Math.max(0, getLives(id) - amount);
+            lives.put(id, result); save(); updateDisplay(target);
+            sender.sendMessage("§a" + target.getName() + " now has " + result + " lives.");
+            target.sendMessage("§c❤ §fYour lives have been set to §e" + result + "§f.");
+            if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
+            return true;
+        }
+        sender.sendMessage("§e/lives [player] | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
+        return true;
+    }
+
+    @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) return Arrays.asList("set", "add", "remove", "maker", "unmaker");
+        if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        return Collections.emptyList();
+    }
+}
