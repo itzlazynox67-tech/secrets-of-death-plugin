@@ -151,7 +151,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
 
     private void resetCooldowns(CommandSender sender, String[] args) {
         if (args.length != 3) {
-            sender.sendMessage(msg("&cUsage: /artifact resetcooldown <player> OR /artifacts resetcooldowns <player> <artifact>"));
+            sender.sendMessage(msg("&cUsage: /artifacts resetcooldowns <player> <artifact>"));
             return;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
