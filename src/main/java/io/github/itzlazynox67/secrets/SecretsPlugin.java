@@ -33,7 +33,7 @@ public final class SecretsPlugin extends JavaPlugin {
     private LifeManager lifeManager;
     private io.github.itzlazynox67.secrets.items.BloodMoonManager bloodMoonManager;
     private TrialProgressManager trialProgressManager;
-    private RitualManager ritualManager;
+    private RitualManager ritualManager;\n    private RitualTrialController ritualTrialController;
 
     @Override
     public void onEnable() {
@@ -45,7 +45,7 @@ public final class SecretsPlugin extends JavaPlugin {
         this.ritualManager = new RitualManager(this);
         PluginCommand ritualCommand = getCommand("ritual");
         if (ritualCommand != null) ritualCommand.setExecutor(ritualManager);
-        getServer().getPluginManager().registerEvents(ritualManager, this);
+        getServer().getPluginManager().registerEvents(ritualManager, this);\n        this.ritualTrialController = new RitualTrialController(this);\n        getServer().getPluginManager().registerEvents(ritualTrialController, this);
         PluginCommand trialCommand = getCommand("trial");
         if (trialCommand != null) trialCommand.setExecutor(trialProgressManager);
         getServer().getPluginManager().registerEvents(lifeManager, this);

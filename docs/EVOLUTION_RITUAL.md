@@ -1,40 +1,25 @@
-# Secrets of Death evolution flow
+# Ritual evolution trials
 
-The ritual is placed at the operator's chosen block location with `/ritual set`.
-Players drop their genuine Secrets of Death book within five blocks. The first
-offering is saved as an ItemStack escrow record before the dropped entity is
-removed. **The player stays at the placed ritual: there is no teleport to a
-separate trial world.** All five trials are designed to take place in and around
-the ritual site, using temporary gameplay events and the existing terrain
-rather than imported arenas, mazes, temples, or parkour builds.
+All five Secrets of Death evolution trials run at the operator-placed ritual. No separate world, arena schematic, maze, parkour build, or teleport is used. Players who have offered their Secrets of Death book begin by right-clicking a block within five blocks of the ritual.
 
-When all five trial records are complete, the original book is returned to the
-player. Dropping the returned, unevolved book into the ritual again creates the
-evolved Secrets of Death book and unlocks BLOOD MOON.
+## Trial sequence
 
-## Replacement no-build trial design
+1. **Trial of Blood** — defeat three small waves of ritual guardians (three mobs per wave). Only a maximum of three guardians are spawned for the active wave.
+2. **Trial of Endurance** — remain within 16 blocks of the ritual for 60 seconds. Leaving the boundary resets only this attempt.
+3. **Trial of Sacrifice** — drop 3 Diamonds and 2 Netherite Scraps within five blocks of the ritual. Accepted items are consumed by the ritual.
+4. **Trial of Darkness** — answer three timed HIDE cues by pressing sneak while each cue is active. Missing a cue resets this attempt.
+5. **Trial of the Warden** — defeat one named Warden's Echo (a single Ravager encounter) within the ritual boundary.
 
-1. **Trial of Blood** — complete a sequence of controlled combat waves spawned
-   around the ritual; the wave manager cleans up remaining trial mobs when the
-   session ends.
-2. **Trial of Endurance** — remain within the ritual's marked radius and meet
-   the timed endurance objective; leaving the area resets the active attempt.
-3. **Trial of Sacrifice** — offer the configured rare materials directly at the
-   ritual. The items are validated and escrowed before being consumed.
-4. **Trial of Darkness** — complete a sequence of darkness phases at the ritual,
-   responding to the ritual's cues without needing a maze or structure.
-5. **Trial of the Warden** — survive the Warden-themed encounter at the ritual
-   and satisfy its completion condition; it uses a bounded encounter area, not
-   a separate arena build.
+After each successful trial, the plugin saves that player's progress and displays the new total. Right-click the ritual to begin the next incomplete trial. On completion of all five, the original book is returned; offer it again to evolve Secrets of Death and unlock BLOOD MOON.
 
-These are the replacement designs; the automatic objective listeners and
-encounter logic are not yet installed. The progress framework still supports
-five persistent records, and `/trial complete <player> secrets_of_death <1-5>`
-remains an operator-only override until the real objectives are implemented.
-Use `/ritual return <player>` for escrow recovery.
+## Safety and performance behavior
 
-## Performance and world safety
+- One active trial session per player; trial mobs are tagged and removed if the session ends, the player quits, or the player dies.
+- Blood waves spawn only three mobs at a time; the Warden-themed finale uses one Ravager rather than a real Warden to avoid the heavier Warden AI/sensory behavior.
+- No chunks are force-loaded and no structures or terrain are generated.
+- Completed trial records persist in the plugin config across restarts.
+- Admin override remains available: `/trial complete <player> secrets_of_death <1-5>`.
 
-The trial implementation must avoid block-by-block arena generation, chunk
-force-loading, and unbounded mob spawning. Trial entities should be tagged to
-their session, capped, and cleaned up at the end or on cancellation/restart.
+## Notes
+
+The Endurance, Darkness, and Sacrifice trials use fixed defaults in this version. The Blood trial is three waves of three mobs. The Warden's Echo is intentionally a Ravager with a custom name; it is not a vanilla Warden.
