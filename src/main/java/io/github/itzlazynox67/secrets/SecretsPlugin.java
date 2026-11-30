@@ -17,7 +17,6 @@ import io.github.itzlazynox67.secrets.items.ChampionBladeAbilityListener;
 import io.github.itzlazynox67.secrets.items.TarnishSwordAbilityListener;
 import io.github.itzlazynox67.secrets.items.MidasBlessingManager;
 import io.github.itzlazynox67.secrets.items.MidasBlessingRevokeMenu;
-import io.github.itzlazynox67.secrets.items.EvolvedBookMenu;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -79,7 +78,6 @@ public final class SecretsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(artifactAbilityListener, this);
         getServer().getPluginManager().registerEvents(silenceAbilityListener, this);
         getServer().getPluginManager().registerEvents(shadowHarvesterAbilityListener, this);
-        getServer().getPluginManager().registerEvents(new EvolvedBookMenu(this), this);
         CollectionMenu collectionMenu = new CollectionMenu(this);
         getServer().getPluginManager().registerEvents(collectionMenu, this);
         PluginCommand command = getCommand("artifacts");
