@@ -48,6 +48,9 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "");
         objective.displayName(Component.empty());
         objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        for (Team team : new ArrayList<>(board.getTeams())) {
+            if (team.getPrefix() != null && team.getPrefix().contains("❤")) team.unregister();
+        }
 
     }
 
@@ -129,6 +132,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         int remaining = Math.max(0, currentLives - 1);
         lives.put(id, remaining);
         save();
+        updateDisplay(player);
         if (remaining == 0) {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!player.isOnline()) return;
