@@ -13,6 +13,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scoreboard.*;
 
 import java.util.*;
 
@@ -42,7 +43,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private void setupObjective() {
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         objective = board.getObjective("secrets_lives");
-        if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "§c❤ Lives");
+        if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "§c❤");
+        objective.setDisplayName("§c❤");
         objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
 
     }
@@ -64,10 +66,9 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         if (!nametagTeam.hasEntry(entry)) nametagTeam.addEntry(entry);
 
         if (makers.contains(id)) {
-            // Maker status is shown as a black heart and infinity symbol;
-            // their numeric below-name score is hidden.
-            nametagTeam.setPrefix("§0❤∞ ");
-            objective.getScore(entry).resetScore();
+            // Keep Maker status in the same below-name scoreboard line.
+            nametagTeam.setPrefix("");
+            objective.getScore(entry).setScore(0);
             return;
         }
 
@@ -79,7 +80,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             case 2 -> "§7"; // gray
             default -> "§8"; // dark gray at one life or fewer
         };
-        nametagTeam.setPrefix(heartColor + "❤ ");
+        // Heart and number stay together in the original below-name line.
+        nametagTeam.setPrefix("");
         objective.getScore(entry).setScore(value);
     }
 
