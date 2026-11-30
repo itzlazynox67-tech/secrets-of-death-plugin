@@ -44,7 +44,7 @@ public final class ArtifactRegistry {
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
-        register("enchanted_totem", "Enchanted Totem", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
+        register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
         register("godswill", "God's Will", "minecraft:trident", "A special trident reward from the Cycletation artifact; strikes nearby players with lightning while raining.");
         register("explosion_gift", "Explosion Protection Gift", "modeling:explosion_gift", "A collectible token reserved for the planned protection feature.");
@@ -112,7 +112,7 @@ public final class ArtifactRegistry {
             case "master_key" -> "&5&lMaster Key";
             case "champions_blade" -> "&b&lChampion's Blade";
             case "midas_blessing" -> "&e&lMidas Blessing";
-            case "enchanted_totem" -> "&5&lEnchanted Totem";
+            case "enchanted_totem" -> "&5&lImmortality";
             case "godswill" -> "&b&lGod's Will";
             case "cycletation" -> "&b&lCycletation";
             default -> "&c&o" + definition.displayName();
