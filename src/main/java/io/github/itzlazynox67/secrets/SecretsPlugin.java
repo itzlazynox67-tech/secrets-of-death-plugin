@@ -5,7 +5,7 @@ import io.github.itzlazynox67.secrets.items.ArtifactRegistry;
 import io.github.itzlazynox67.secrets.items.EnchantedTotemListener;
 import io.github.itzlazynox67.secrets.items.ArtifactAbilityListener;
 import io.github.itzlazynox67.secrets.items.SilenceAbilityListener;
-import io.github.itzlazynox67.secrets.items.SilenceTrustMenu;
+import io.github.itzlazynox67.secrets.items.SilenceTrustShardListener;
 import io.github.itzlazynox67.secrets.items.ShadowHarvesterAbilityListener;
 import io.github.itzlazynox67.secrets.items.ExplosionProtectionManager;
 import io.github.itzlazynox67.secrets.items.ProtectionRevokeMenu;
@@ -27,7 +27,6 @@ public final class SecretsPlugin extends JavaPlugin {
     private ExplosionProtectionManager protectionManager;
     private ArtifactAbilityListener artifactAbilityListener;
     private SilenceAbilityListener silenceAbilityListener;
-    private SilenceTrustMenu silenceTrustMenu;
     private MidasAbilityListener midasAbilityListener;
     private SpeedDemonAbilityListener speedDemonAbilityListener;
     private MasterKeyAbilityListener masterKeyAbilityListener;
@@ -57,8 +56,7 @@ public final class SecretsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TarnishSwordAbilityListener(this), this);
         getServer().getPluginManager().registerEvents(masterKeyAbilityListener, this);
         this.artifactAbilityListener = new ArtifactAbilityListener(this);
-        this.silenceTrustMenu = new SilenceTrustMenu(this);
-        getServer().getPluginManager().registerEvents(silenceTrustMenu, this);
+        getServer().getPluginManager().registerEvents(new SilenceTrustShardListener(this), this);
         this.silenceAbilityListener = new SilenceAbilityListener(this);
         ShadowHarvesterAbilityListener shadowHarvesterAbilityListener = new ShadowHarvesterAbilityListener(this);
         getServer().getPluginManager().registerEvents(artifactAbilityListener, this);
@@ -102,8 +100,6 @@ public final class SecretsPlugin extends JavaPlugin {
     public ExplosionProtectionManager getProtectionManager() { return protectionManager; }
 
     public MidasBlessingManager getMidasBlessingManager() { return midasBlessingManager; }
-
-    public SilenceTrustMenu getSilenceTrustMenu() { return silenceTrustMenu; }
 
     public MidasBlessingRevokeMenu getMidasBlessingRevokeMenu() { return midasBlessingRevokeMenu; }
 
