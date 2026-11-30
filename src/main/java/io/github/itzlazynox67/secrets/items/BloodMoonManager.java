@@ -28,6 +28,8 @@ public final class BloodMoonManager {
     private final NamespacedKey unlockedKey;
     private final Map<UUID, Long> cooldowns = new HashMap<>();
     private boolean active;
+    private DescentTask descentTask;
+    private SlowDestructionTask destructionTask;
 
     public BloodMoonManager(SecretsPlugin plugin, LifeManager lives) {
         this.plugin = plugin;
@@ -75,7 +77,8 @@ public final class BloodMoonManager {
         active = true;
         Location impact = caster.getLocation().getBlock().getLocation().add(0.5, 0, 0.5);
         Bukkit.broadcastMessage(ChatColor.DARK_RED + "" + ChatColor.BOLD + "A BLOOD MOON has been summoned!");
-        new DescentTask(impact, caster.getUniqueId()).runTaskTimer(plugin, 1L, 2L);
+        descentTask = new DescentTask(impact, caster.getUniqueId());
+        descentTask.runTaskTimer(plugin, 1L, 2L);
         return true;
     }
 
@@ -83,6 +86,22 @@ public final class BloodMoonManager {
         for (ItemStack item : player.getInventory().getContents()) if (isUnlockedBook(item)) return true;
         for (ItemStack item : player.getInventory().getArmorContents()) if (isUnlockedBook(item)) return true;
         return isUnlockedBook(player.getInventory().getItemInOffHand());
+    }
+
+    public boolean stop() {
+        if (!active) return false;
+        active = false;
+        if (descentTask != null) {
+            descentTask.cancel();
+            descentTask.removeSphere();
+            descentTask = null;
+        }
+        if (destructionTask != null) {
+            destructionTask.cancel();
+            destructionTask = null;
+        }
+        Bukkit.broadcastMessage(ChatColor.GOLD + "BLOOD MOON was stopped by an operator. No further damage or block changes will occur.");
+        return true;
     }
 
     public void resetCooldown(UUID playerId) {
@@ -120,7 +139,7 @@ public final class BloodMoonManager {
 
         @Override public void run() {
             World world = impact.getWorld();
-            if (world == null) { if (sphereDisplay != null) sphereDisplay.remove(); active = false; cancel(); return; }
+            if (world == null) { removeSphere(); active = false; descentTask = null; cancel(); return; }
             age++;
             height = Math.max(2.0, height - 0.12);
             visualRadius = Math.min(34.0, visualRadius + 0.055);
@@ -165,6 +184,7 @@ public final class BloodMoonManager {
 
             if (height <= 2.0) {
                 cancel();
+                descentTask = null;
                 impact(world);
             }
         }
@@ -184,7 +204,12 @@ public final class BloodMoonManager {
                 target.damage(2048.0);
             }
 
-            new SlowDestructionTask(impact.clone()).runTaskTimer(plugin, 1L, 1L);
+            destructionTask = new SlowDestructionTask(impact.clone());
+            destructionTask.runTaskTimer(plugin, 1L, 1L);
+        }
+
+        private void removeSphere() {
+            if (sphereDisplay != null) { sphereDisplay.remove(); sphereDisplay = null; }
         }
     }
 
@@ -226,6 +251,7 @@ public final class BloodMoonManager {
                 }
                 if (chunkIndex >= chunks.size()) {
                     active = false;
+                    destructionTask = null;
                     cancel();
                     plugin.getLogger().info("BLOOD MOON destruction queue completed.");
                     return;
