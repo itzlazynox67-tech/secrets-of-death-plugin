@@ -40,6 +40,7 @@ public final class TrialProgressManager implements CommandExecutor {
         if (plugin.getConfig().getBoolean(path, false)) return false;
         plugin.getConfig().set(path, true);
         plugin.saveConfig();
+        if (plugin.getRitualManager() != null) plugin.getRitualManager().onTrialProgressChanged(playerId);
         Player online = Bukkit.getPlayer(playerId);
         if (online != null) {
             online.sendMessage("§8[§cArtifacts§8] §a" + TRIALS[trialNumber - 1]

@@ -45,6 +45,7 @@ public final class SecretsPlugin extends JavaPlugin {
         this.ritualManager = new RitualManager(this);
         PluginCommand ritualCommand = getCommand("ritual");
         if (ritualCommand != null) ritualCommand.setExecutor(ritualManager);
+        getServer().getPluginManager().registerEvents(ritualManager, this);
         PluginCommand trialCommand = getCommand("trial");
         if (trialCommand != null) trialCommand.setExecutor(trialProgressManager);
         getServer().getPluginManager().registerEvents(lifeManager, this);
