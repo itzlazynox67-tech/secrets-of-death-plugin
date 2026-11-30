@@ -144,7 +144,7 @@ public final class SilenceAbilityListener implements Listener {
                 || !"silence".equals(held.getItemMeta().getPersistentDataContainer().get(artifactKey, PersistentDataType.STRING))) return;
         event.setCancelled(true);
         if (event.getHand() == org.bukkit.inventory.EquipmentSlot.OFF_HAND) {
-            plugin.getSilenceTrustMenu().open(player);
+            SilenceTrustShardListener.giveShard(plugin, player);
             return;
         }
 
