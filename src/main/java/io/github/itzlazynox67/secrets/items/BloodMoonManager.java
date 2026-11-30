@@ -4,6 +4,11 @@ import io.github.itzlazynox67.secrets.LifeManager;
 import io.github.itzlazynox67.secrets.SecretsPlugin;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -105,6 +110,7 @@ public final class BloodMoonManager {
         private double height = 110.0;
         private double visualRadius = 2.0;
         private int age;
+        private ItemDisplay sphereDisplay;
 
         private DescentTask(Location impact, UUID casterId) {
             this.impact = impact.clone();
@@ -113,11 +119,32 @@ public final class BloodMoonManager {
 
         @Override public void run() {
             World world = impact.getWorld();
-            if (world == null) { active = false; cancel(); return; }
+            if (world == null) { if (sphereDisplay != null) sphereDisplay.remove(); active = false; cancel(); return; }
             age++;
             height = Math.max(2.0, height - 0.12);
             visualRadius = Math.min(34.0, visualRadius + 0.055);
             Location center = impact.clone().add(0, height, 0);
+
+            // One textured ItemDisplay renders the entire sphere; no swarm of block/entity pieces.
+            if (sphereDisplay == null || !sphereDisplay.isValid()) {
+                ItemStack sphereItem = new ItemStack(Material.PAPER);
+                ItemMeta sphereMeta = sphereItem.getItemMeta();
+                sphereMeta.setItemModel(new NamespacedKey("modeling", "blood_moon_sphere"));
+                sphereItem.setItemMeta(sphereMeta);
+                sphereDisplay = world.spawn(center, ItemDisplay.class, display -> {
+                    display.setItemStack(sphereItem);
+                    display.setBrightness(new Display.Brightness(15, 15));
+                    display.setViewRange(2.0f);
+                    display.setShadowRadius(0.0f);
+                    display.setShadowStrength(0.0f);
+                    display.setInterpolationDuration(2);
+                });
+            }
+            sphereDisplay.teleport(center);
+            float modelScale = (float) (visualRadius / 8.0);
+            sphereDisplay.setTransformation(new Transformation(
+                    new Vector3f(0, 0, 0), new Quaternionf(),
+                    new Vector3f(modelScale, modelScale, modelScale), new Quaternionf()));
 
             // Sparse, fixed particle budget; no entity swarm and no per-tick particle storm.
             if (age % 5 == 0) {
@@ -142,6 +169,7 @@ public final class BloodMoonManager {
         }
 
         private void impact(World world) {
+            if (sphereDisplay != null) { sphereDisplay.remove(); sphereDisplay = null; }
             world.playSound(impact, Sound.ENTITY_GENERIC_EXPLODE, 4.0f, 0.55f);
             world.spawnParticle(Particle.EXPLOSION, impact.clone().add(0, 1, 0), 1);
             world.spawnParticle(Particle.DUST, impact.clone().add(0, 1, 0), 36,
