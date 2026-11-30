@@ -57,7 +57,7 @@ public final class SilenceTrustMenu implements Listener {
             if (meta != null) { meta.setDisplayName(ChatColor.RED + "No other players found"); empty.setItemMeta(meta); }
             inventory.setItem(22, empty);
         }
-        ItemStack info = new ItemStack(Material.ECHO_SHARD);
+        ItemStack info = new ItemStack(Material.BOOK);
         var infoMeta = info.getItemMeta();
         if (infoMeta != null) {
             infoMeta.setDisplayName(ChatColor.AQUA + "Silence Trust List");
