@@ -76,7 +76,9 @@ public final class SecretsBookFactory {
                 line("\n\n"),
                 colored("Deadlock Axe", NamedTextColor.DARK_PURPLE, "deadlock"),
                 line("\n\n"),
-                colored("Phoenix Wings", NamedTextColor.BLACK, "phoenix_wings")
+                colored("Phoenix Wings", NamedTextColor.BLACK, "phoenix_wings"),
+                line("\n\n"),
+                colored("Immortality", NamedTextColor.LIGHT_PURPLE, "enchanted_totem")
         ));
 
         // Page 4 — destination coordinates, plus the requested revoke-menu link.
