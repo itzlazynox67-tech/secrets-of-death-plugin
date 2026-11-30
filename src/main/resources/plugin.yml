@@ -6,6 +6,9 @@ author: itzlazynox67
 description: Secrets of Death and Destruction artifacts, abilities, and collection.
 
 commands:
+  lives:
+    description: Check and administer player lives and Maker status.
+    usage: /lives [player|set|add|remove|maker|unmaker]
   artifacts:
     description: Open the Secrets artifact menu and manage the collection.
     usage: /artifacts
@@ -20,4 +23,8 @@ permissions:
     default: op
   secrets.admin:
     description: Allows administrative artifact actions.
+    default: op
+
+  secrets.lives.admin:
+    description: Allows administration of player lives and Maker status.
     default: op
