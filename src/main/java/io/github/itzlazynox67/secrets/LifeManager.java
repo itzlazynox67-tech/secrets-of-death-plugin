@@ -14,6 +14,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.*;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 
 import java.util.*;
 
@@ -43,8 +45,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private void setupObjective() {
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         objective = board.getObjective("secrets_lives");
-        if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "§c❤");
-        objective.setDisplayName("§c❤");
+        if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "");
+        objective.displayName(Component.empty());
         objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
 
     }
@@ -58,31 +60,26 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private void updateDisplay(Player player) {
         String entry = player.getName();
         UUID id = player.getUniqueId();
+        Score score = objective.getScore(entry);
 
-        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
-        String teamName = "al" + id.toString().replace("-", "").substring(0, 14);
-        Team nametagTeam = board.getTeam(teamName);
-        if (nametagTeam == null) nametagTeam = board.registerNewTeam(teamName);
-        if (!nametagTeam.hasEntry(entry)) nametagTeam.addEntry(entry);
-
+        // Paper's per-entry custom score name keeps the heart and value together
+        // in the vanilla below-name position, with a different color per player.
         if (makers.contains(id)) {
-            // Keep Maker status in the same below-name scoreboard line.
-            nametagTeam.setPrefix("");
-            objective.getScore(entry).setScore(0);
+            score.setScore(0);
+            score.customName(Component.text("❤∞", TextColor.color(0x000000)));
             return;
         }
 
         int value = getLives(id);
-        String heartColor = switch (value) {
-            case 5 -> "§c"; // red
-            case 4 -> "§6"; // orange/gold
-            case 3 -> "§e"; // yellow
-            case 2 -> "§7"; // gray
-            default -> "§8"; // dark gray at one life or fewer
+        int heartColor = switch (value) {
+            case 5 -> 0xFF5555; // red
+            case 4 -> 0xFFAA00; // orange
+            case 3 -> 0xFFFF55; // yellow
+            case 2 -> 0xAAAAAA; // gray
+            default -> 0x555555; // dark gray at one life or fewer
         };
-        // Heart and number stay together in the original below-name line.
-        nametagTeam.setPrefix("");
-        objective.getScore(entry).setScore(value);
+        score.setScore(value);
+        score.customName(Component.text("❤ " + value, TextColor.color(heartColor)));
     }
 
     private void save() {
