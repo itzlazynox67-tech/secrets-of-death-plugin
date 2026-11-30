@@ -269,7 +269,8 @@ public final class ArtifactAbilityListener implements Listener {
             event.setDeathMessage(ChatColor.DARK_RED + victim.getName()
                     + "'s soul was claimed by Death.");
             playDeathEmbraceDeathSound(victim.getLocation());
-        } else {
+        } else if (plugin.getLifeManager() == null
+                || plugin.getLifeManager().getLives(victim.getUniqueId()) > 0) {
             playPlayerDeathSound(victim.getLocation());
         }
     }
@@ -283,7 +284,7 @@ public final class ArtifactAbilityListener implements Listener {
 
     // A dramatic, eerie cue for every ordinary player death.
     private void playPlayerDeathSound(Location location) {
-        playServerWideSound(Sound.ENTITY_WITHER_SPAWN, 1.0f, 2.0f);
+        playServerWideSound(Sound.ENTITY_WITHER_SPAWN, 1.0f, 1.7f);
     }
 
     // Death's Embrace uses the same sound at its lowest pitch for a deeper effect.
