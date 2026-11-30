@@ -17,14 +17,6 @@ public final class SecretsBookFactory {
     private SecretsBookFactory() {}
 
     public static ItemStack create(SecretsPlugin plugin, ArtifactDefinition definition) {
-        return create(plugin, definition, false);
-    }
-
-    public static ItemStack createEvolved(SecretsPlugin plugin, ArtifactDefinition definition) {
-        return create(plugin, definition, true);
-    }
-
-    private static ItemStack create(SecretsPlugin plugin, ArtifactDefinition definition, boolean evolved) {
         ItemStack item = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) item.getItemMeta();
         if (meta == null) return item;
@@ -90,27 +82,13 @@ public final class SecretsBookFactory {
                 clickableCommand("REVOKE", "/artifacts revoke", "Open the protection revocation menu")
         ));
 
-        if (evolved) {
-            meta.addPages(page(
-                    heading("EVOLVED ABILITY"),
-                    line("\n\n"),
-                    Component.text("BLOOD MOON", NamedTextColor.DARK_RED).decorate(TextDecoration.BOLD).decorate(TextDecoration.UNDERLINED)
-                        .clickEvent(ClickEvent.runCommand("/artifacts claim bloodmoon"))
-                        .hoverEvent(Component.text("Summon the enormous BLOOD MOON", NamedTextColor.GRAY)),
-                    line("\n\n"),
-                    line("Summons a colossal crimson sphere. Costs one life and has a 30-day cooldown.")
-            ));
-            meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "bloodmoon_unlocked"), PersistentDataType.BYTE, (byte) 1);
-        }
         meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "artifact_id"), PersistentDataType.STRING, "secrets_of_death");
-        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "artifact_evolved"), PersistentDataType.BYTE, evolved ? (byte) 1 : (byte) 0);
         meta.getPersistentDataContainer().set(
                 new NamespacedKey(plugin, "collectible_id"),
                 PersistentDataType.STRING,
                 "book"
         );
-        NamespacedKey model = NamespacedKey.fromString(evolved
-                ? "modeling:death_of_destruction_evolved" : definition.modelId());
+        NamespacedKey model = NamespacedKey.fromString(definition.modelId());
         if (model != null) meta.setItemModel(model);
         item.setItemMeta(meta);
         return item;
