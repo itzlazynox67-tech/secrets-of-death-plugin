@@ -12,7 +12,6 @@ import org.bukkit.event.*;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.scoreboard.*;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.*;
@@ -105,7 +104,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         lives.put(id, remaining);
         save();
         updateDisplay(player);
-        player.sendMessage("§c❤ §fBLOOD MOON consumed one life. §e" + remaining + "§f remaining.");
+        player.sendMessage("§c❤ §fYou have §e" + remaining + "§f lives remaining.");
         return true;
     }
 
