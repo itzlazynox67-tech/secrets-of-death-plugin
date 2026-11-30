@@ -168,6 +168,7 @@ public final class BloodMoonManager {
         private int y;
         private int blocksThisTick;
         private int pauseTicks;
+        private int lastPausedBatch = -1;
 
         private SlowDestructionTask(Location center) {
             World world = center.getWorld();
@@ -189,6 +190,11 @@ public final class BloodMoonManager {
         @Override public void run() {
             if (pauseTicks > 0) { pauseTicks--; return; }
             if (current == null) {
+                if (chunkIndex > 0 && chunkIndex % 4 == 0 && lastPausedBatch != chunkIndex / 4) {
+                    lastPausedBatch = chunkIndex / 4;
+                    pauseTicks = 100;
+                    return;
+                }
                 if (chunkIndex >= chunks.size()) {
                     active = false;
                     cancel();
@@ -214,9 +220,10 @@ public final class BloodMoonManager {
             }
 
             int minY = current.world.getMinHeight();
-            int changed = 0;
-            // Hard cap: no more than 16 block writes in one server tick.
-            while (changed < 16 && y >= minY) {
+            int inspected = 0;
+            // Hard cap: no more than 64 block inspections/mutations in one server tick.
+            while (inspected < 64 && y >= minY) {
+                inspected++;
                 int bx = current.x * 16 + xIndex;
                 int bz = current.z * 16 + zIndex;
                 double dx = bx + 0.5 - current.centerX;
@@ -226,7 +233,7 @@ public final class BloodMoonManager {
                     if (type != Material.AIR && type != Material.CAVE_AIR && type != Material.VOID_AIR
                             && type != Material.BEDROCK) {
                         current.world.getBlockAt(bx, y, bz).setType(Material.AIR, false);
-                        changed++;
+
                     }
                 }
                 y--;
@@ -237,8 +244,8 @@ public final class BloodMoonManager {
                     if (xIndex >= 16) { chunkIndex++; current = null; break; }
                 }
             }
-            // A very slow cadence is intentional: 16 block changes, then a 4-tick breather.
-            pauseTicks = 4;
+            // Extremely conservative cadence: at most 64 inspected blocks, then 9 ticks idle.
+            pauseTicks = 9;
         }
     }
 
