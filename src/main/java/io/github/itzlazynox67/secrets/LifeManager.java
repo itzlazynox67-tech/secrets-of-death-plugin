@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.*;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 
@@ -65,11 +66,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         UUID id = player.getUniqueId();
         Score score = objective.getScore(entry);
 
-        // Paper's per-entry custom score name keeps the heart and value together
-        // in the vanilla below-name position, with a different color per player.
+        // Paper's per-score fixed number format renders custom text in the
+        // vanilla below-name slot while preserving a numeric score internally.
         if (makers.contains(id)) {
             score.setScore(0);
-            score.customName(Component.text("❤∞", TextColor.color(0x000000)));
+            score.numberFormat(NumberFormat.fixed(
+                    Component.text("❤ INF", TextColor.color(0x000000))));
             return;
         }
 
@@ -82,7 +84,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             default -> 0x555555; // dark gray at one life or fewer
         };
         score.setScore(value);
-        score.customName(Component.text("❤ " + value, TextColor.color(heartColor)));
+        score.numberFormat(NumberFormat.fixed(
+                Component.text("❤ " + value, TextColor.color(heartColor))));
     }
 
     private void save() {
