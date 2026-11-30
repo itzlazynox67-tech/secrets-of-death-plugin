@@ -17,6 +17,14 @@ public final class SecretsBookFactory {
     private SecretsBookFactory() {}
 
     public static ItemStack create(SecretsPlugin plugin, ArtifactDefinition definition) {
+        return create(plugin, definition, false);
+    }
+
+    public static ItemStack createEvolved(SecretsPlugin plugin, ArtifactDefinition definition) {
+        return create(plugin, definition, true);
+    }
+
+    private static ItemStack create(SecretsPlugin plugin, ArtifactDefinition definition, boolean evolved) {
         ItemStack item = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) item.getItemMeta();
         if (meta == null) return item;
@@ -82,6 +90,16 @@ public final class SecretsBookFactory {
                 clickableCommand("REVOKE", "/artifacts revoke", "Open the protection revocation menu")
         ));
 
+        if (evolved) {
+            meta.addPages(page(
+                    heading("EVOLVED ABILITY"),
+                    line("\\n\\n"),
+                    colored("BLOOD MOON", NamedTextColor.DARK_RED, "bloodmoon"),
+                    line("\\n\\n"),
+                    line("A catastrophic ability. Costs one life and has a 30-day cooldown.")
+            ));
+            meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "bloodmoon_unlocked"), PersistentDataType.BYTE, (byte) 1);
+        }
         meta.getPersistentDataContainer().set(
                 new NamespacedKey(plugin, "collectible_id"),
                 PersistentDataType.STRING,
