@@ -53,12 +53,12 @@ public final class CollectionMenu implements Listener, CommandExecutor {
         Inventory menu = Bukkit.createInventory(null, 54, ChatColor.DARK_RED + "Items");
         String[] ids = {"tnt", "flint_and_steel", "fireworks", "explosion_gift", "eclipse", "deaths_embrace",
                 "death_helmet", "death_chestplate", "death_leggings", "death_boots", "tnt_minecart", "rails",
-                "blastforge", "hellfire", "deadlock", "phoenix_wings", "shadow_harvester", "midas", "midas_blessing"};
+                "blastforge", "hellfire", "deadlock", "phoenix_wings", "shadow_harvester", "midas", "midas_blessing", "master_key", "enchanted_totem"};
         Material[] materials = {Material.TNT, Material.FLINT_AND_STEEL, Material.FIREWORK_ROCKET, Material.TOTEM_OF_UNDYING,
                 Material.NETHERITE_SPEAR, Material.MACE, Material.NETHERITE_HELMET, Material.NETHERITE_CHESTPLATE,
                 Material.NETHERITE_LEGGINGS, Material.NETHERITE_BOOTS, Material.TNT_MINECART, Material.RAIL,
                 Material.NETHERITE_PICKAXE, Material.FIRE_CHARGE, Material.NETHERITE_AXE, Material.ELYTRA, Material.MACE,
-                Material.GOLDEN_SWORD, Material.TOTEM_OF_UNDYING};
+                Material.GOLDEN_SWORD, Material.TOTEM_OF_UNDYING, Material.TRIPWIRE_HOOK, Material.TOTEM_OF_UNDYING};
         for (int i = 0; i < ids.length; i++) {
             ItemStack stack = plugin.getArtifactRegistry().createItem(ids[i]);
             if (stack == null) stack = new ItemStack(materials[i]);
