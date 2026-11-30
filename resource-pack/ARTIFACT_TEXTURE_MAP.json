@@ -14,18 +14,19 @@
     "midas": "modeling:midas",
     "shadow_harvester": "modeling:shadow_harvester",
     "silence": "modeling:silence",
-    "speed_demons_soul": "modeling:speed_demon"
+    "speed_demons_soul": "modeling:speed_demon",
+    "blood_moon_sphere": "modeling:blood_moon_sphere"
   },
   "equipment_asset_map": {
     "crown_worn_armor_texture": "modeling:crown_worn",
     "gods_helmet_armor_texture": "modeling:god_helmet"
   },
   "audit": {
-    "item_definitions_found": 12,
-    "item_model_json_files_found": 13,
-    "item_png_textures_found": 14,
+    "item_definitions_found": 13,
+    "item_model_json_files_found": 14,
+    "item_png_textures_found": 15,
     "missing_model_or_texture_references": [],
-    "note": "This pack includes 12 item model IDs. It does not yet include unique item models for every planned plugin artifact or every weapon/armor item."
+    "note": "BLOOD MOON adds a low-poly sphere display model and dedicated texture; the in-game effect uses one ItemDisplay entity."
   },
   "integration_note": "On Paper 1.21.11, set ItemMeta#setItemModel(NamespacedKey.fromString(item_model_id)) on each custom item. For worn armor textures, set the item's equippable asset_id to the matching equipment asset where appropriate."
 }

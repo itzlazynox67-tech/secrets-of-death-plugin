@@ -19,3 +19,8 @@ The added Death's Overlayer pieces currently have independent inventory icon mod
 ## Scope
 
 This resource pack is integrated with collectible item identities and visual appearances. The plugin starter does not implement combat or attack effects.
+
+
+## BLOOD MOON sphere
+
+The pack includes `modeling:blood_moon_sphere`, a low-poly 3D sphere item model with a dedicated black-and-crimson fissure texture. The plugin renders it as one `ItemDisplay` entity and scales it during the descent. Players must have this resource pack loaded to see the custom sphere; without it, Minecraft shows its missing-model fallback.
