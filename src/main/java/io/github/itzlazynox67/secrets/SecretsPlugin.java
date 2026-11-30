@@ -36,6 +36,10 @@ public final class SecretsPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        LifeManager lifeManager = new LifeManager(this);
+        getServer().getPluginManager().registerEvents(lifeManager, this);
+        PluginCommand livesCommand = getCommand("lives");
+        if (livesCommand != null) { livesCommand.setExecutor(lifeManager); livesCommand.setTabCompleter(lifeManager); }
         getServer().getPluginManager().registerEvents(new EnchantedTotemListener(this), this);
         getServer().getPluginManager().registerEvents(new OrbitalTntVisibilityListener(this), this);
         getServer().getPluginManager().registerEvents(new OrbitalStrikeRod(this), this);
