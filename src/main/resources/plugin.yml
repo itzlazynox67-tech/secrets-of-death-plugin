@@ -14,6 +14,10 @@ commands:
     description: Open the Secrets artifact menu and manage the collection.
     usage: /artifacts
     permission: secrets.op
+  ritual:
+    description: Place and manage the Secrets of Death evolution ritual.
+    usage: /ritual <set|status|remove>
+    permission: secrets.op
   trial:
     description: Inspect and administer persistent evolution trial progress.
     usage: /trial <status|complete|reset> <player> <artifact> [number]

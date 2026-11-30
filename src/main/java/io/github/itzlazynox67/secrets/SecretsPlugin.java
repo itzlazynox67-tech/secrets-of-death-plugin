@@ -33,6 +33,7 @@ public final class SecretsPlugin extends JavaPlugin {
     private LifeManager lifeManager;
     private io.github.itzlazynox67.secrets.items.BloodMoonManager bloodMoonManager;
     private TrialProgressManager trialProgressManager;
+    private RitualManager ritualManager;
 
     @Override
     public void onEnable() {
@@ -41,6 +42,9 @@ public final class SecretsPlugin extends JavaPlugin {
         LifeManager lifeManager = this.lifeManager;
         this.bloodMoonManager = new io.github.itzlazynox67.secrets.items.BloodMoonManager(this, lifeManager);
         this.trialProgressManager = new TrialProgressManager(this);
+        this.ritualManager = new RitualManager(this);
+        PluginCommand ritualCommand = getCommand("ritual");
+        if (ritualCommand != null) ritualCommand.setExecutor(ritualManager);
         PluginCommand trialCommand = getCommand("trial");
         if (trialCommand != null) trialCommand.setExecutor(trialProgressManager);
         getServer().getPluginManager().registerEvents(lifeManager, this);
@@ -90,6 +94,7 @@ public final class SecretsPlugin extends JavaPlugin {
     }
 
     public TrialProgressManager getTrialProgressManager() { return trialProgressManager; }
+    public RitualManager getRitualManager() { return ritualManager; }
 
     public boolean resetArtifactCooldowns(org.bukkit.entity.Player player, String artifactId) {
         if ("midas".equalsIgnoreCase(artifactId)) {

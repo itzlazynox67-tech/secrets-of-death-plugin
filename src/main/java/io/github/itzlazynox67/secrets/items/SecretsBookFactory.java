@@ -102,6 +102,8 @@ public final class SecretsBookFactory {
             ));
             meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "bloodmoon_unlocked"), PersistentDataType.BYTE, (byte) 1);
         }
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "artifact_id"), PersistentDataType.STRING, "secrets_of_death");
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "artifact_evolved"), PersistentDataType.BYTE, evolved ? (byte) 1 : (byte) 0);
         meta.getPersistentDataContainer().set(
                 new NamespacedKey(plugin, "collectible_id"),
                 PersistentDataType.STRING,
