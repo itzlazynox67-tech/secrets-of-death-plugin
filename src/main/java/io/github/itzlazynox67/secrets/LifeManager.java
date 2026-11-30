@@ -68,6 +68,27 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     public int getLives(UUID id) { return lives.getOrDefault(id, STARTING_LIVES); }
     public boolean isMaker(UUID id) { return makers.contains(id); }
 
+    /** Consume one life for an artifact activation; Makers have infinite lives. */
+    public boolean takeLife(Player player) {
+        UUID id = player.getUniqueId();
+        if (makers.contains(id)) return true;
+        int current = getLives(id);
+        if (current <= 0) return false;
+        int remaining = current - 1;
+        lives.put(id, remaining);
+        save();
+        updateDisplay(player);
+        player.sendMessage("§c❤ §fBLOOD MOON consumed one life. §e" + remaining + "§f remaining.");
+        if (remaining == 0) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()) return;
+                if (player.isOp()) player.setGameMode(GameMode.SPECTATOR);
+                else player.kickPlayer("§cYou have run out of lives.");
+            });
+        }
+        return true;
+    }
+
     @EventHandler public void onJoin(PlayerJoinEvent event) { initializePlayer(event.getPlayer()); }
 
     @EventHandler(priority = EventPriority.HIGHEST)
