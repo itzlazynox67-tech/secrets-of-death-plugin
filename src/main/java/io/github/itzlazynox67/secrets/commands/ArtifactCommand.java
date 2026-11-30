@@ -40,7 +40,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
         boolean bookAbilityAction = args.length == 2 && args[0].equalsIgnoreCase("claim")
-                && (args[1].toLowerCase(Locale.ROOT).startsWith("cycle_") || args[1].toLowerCase(Locale.ROOT).startsWith("cycle_"));
+                && args[1].toLowerCase(Locale.ROOT).startsWith("cycle_");
         if (!sender.isOp() && !bookAbilityAction) {
             sender.sendMessage(msg("&cOnly server operators can use artifact commands."));
             return true;
@@ -497,7 +497,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                                                  @NotNull String alias, @NotNull String[] args) {
         if (!sender.isOp()) return List.of();
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(List.of("help", "version", "list", "info", "book", "coords", "protection", "revoke", "midasrevoke", "midasprotection", "menu", "items", "resetcooldowns", "resetcooldown", "bloodmoonbook"));
+            List<String> options = new ArrayList<>(List.of("help", "version", "list", "info", "book", "coords", "protection", "revoke", "midasrevoke", "midasprotection", "menu", "items", "resetcooldowns", "resetcooldown"));
             if (sender.hasPermission("secrets.admin")) options.addAll(List.of("give", "giveall", "reload"));
             return filter(options, args[0]);
         }
