@@ -74,7 +74,6 @@ public final class SecretsBookFactory {
         // Page 4 — destination coordinates, plus the requested revoke-menu link.
         meta.addPages(page(
                 heading("Destination:"),
-                heading("Orbitals"),
                 line("\n\n"),
                 heading("X: 9144211"),
                 heading("Y: -121"),
