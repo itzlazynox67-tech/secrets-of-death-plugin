@@ -64,6 +64,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "reload" -> reload(sender);
             case "book" -> giveBookToSelf(sender);
             case "bloodmoonbook" -> giveEvolvedBook(sender);
+            case "bloodmoon" -> bloodMoon(sender, args);
             case "protection" -> protection(sender, args);
             case "revoke" -> openRevokeMenu(sender);
             case "midasrevoke" -> openMidasRevokeMenu(sender);
@@ -149,6 +150,18 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(msg("&aGave the collectible set to &f" + target.getName() + "&a."));
     }
 
+
+    private void bloodMoon(CommandSender sender, String[] args) {
+        if (args.length != 2 || !args[1].equalsIgnoreCase("stop")) {
+            sender.sendMessage(msg("&cUsage: /artifact bloodmoon stop"));
+            return;
+        }
+        if (!plugin.getBloodMoonManager().stop()) {
+            sender.sendMessage(msg("&eThere is no active BLOOD MOON to stop."));
+            return;
+        }
+        sender.sendMessage(msg("&aBLOOD MOON emergency stop activated."));
+    }
 
     private void resetCooldowns(CommandSender sender, String[] args) {
         if (args.length == 2) {
@@ -498,6 +511,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(msg("&f/" + label + " info <item> &7- View item details"));
         sender.sendMessage(msg("&f/" + label + " book &7- Get the coordinate book"));
         sender.sendMessage(msg("&f/" + label + " bloodmoonbook &7- Get an evolved test book (admin)"));
+        sender.sendMessage(msg("&f/" + label + " bloodmoon stop &7- Immediately stop an active BLOOD MOON (admin)"));
         sender.sendMessage(msg("&f/" + label + " resetcooldown <player> &7- Reset BLOOD MOON cooldown"));
         sender.sendMessage(msg("&f/" + label + " coords &7- View book coordinates"));
         sender.sendMessage(msg("&f/" + label + " version &7- Show plugin version"));
