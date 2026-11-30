@@ -95,10 +95,10 @@ public final class SecretsBookFactory {
         if (evolved) {
             meta.addPages(page(
                     heading("EVOLVED ABILITY"),
+                    line("\n\n"),
+                    Component.text("BLOOD MOON", NamedTextColor.DARK_RED).decorate(TextDecoration.BOLD).decorate(TextDecoration.UNDERLINED)\n                        .clickEvent(ClickEvent.runCommand("/artifacts claim bloodmoon"))\n                        .hoverEvent(Component.text("Summon the enormous BLOOD MOON", NamedTextColor.GRAY)),
                     line("\\n\\n"),
-                    colored("BLOOD MOON", NamedTextColor.DARK_RED, "bloodmoon"),
-                    line("\\n\\n"),
-                    line("A catastrophic ability. Costs one life and has a 30-day cooldown.")
+                    line("Summons a colossal crimson sphere. Costs one life and has a 30-day cooldown.")
             ));
             meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "bloodmoon_unlocked"), PersistentDataType.BYTE, (byte) 1);
         }
