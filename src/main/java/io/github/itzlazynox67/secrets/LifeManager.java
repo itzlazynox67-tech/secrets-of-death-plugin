@@ -80,7 +80,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             case 2 -> "§7"; // gray
             default -> "§8"; // dark gray at one life or fewer
         };
-        lifeNametagTeam.setPrefix(heartColor + "❤ ");
+        nametagTeam.setPrefix(heartColor + "❤ ");
         objective.getScore(entry).setScore(value);
     }
 
