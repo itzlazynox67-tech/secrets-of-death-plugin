@@ -30,11 +30,15 @@ public final class SecretsPlugin extends JavaPlugin {
     private MasterKeyAbilityListener masterKeyAbilityListener;
     private MidasBlessingManager midasBlessingManager;
     private MidasBlessingRevokeMenu midasBlessingRevokeMenu;
+    private LifeManager lifeManager;
+    private io.github.itzlazynox67.secrets.items.BloodMoonManager bloodMoonManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        LifeManager lifeManager = new LifeManager(this);
+        this.lifeManager = new LifeManager(this);
+        LifeManager lifeManager = this.lifeManager;
+        this.bloodMoonManager = new io.github.itzlazynox67.secrets.items.BloodMoonManager(this, lifeManager);
         getServer().getPluginManager().registerEvents(lifeManager, this);
         PluginCommand livesCommand = getCommand("lives");
         if (livesCommand != null) { livesCommand.setExecutor(lifeManager); livesCommand.setTabCompleter(lifeManager); }
@@ -98,6 +102,10 @@ public final class SecretsPlugin extends JavaPlugin {
     }
 
     public ExplosionProtectionManager getProtectionManager() { return protectionManager; }
+
+    public LifeManager getLifeManager() { return lifeManager; }
+
+    public io.github.itzlazynox67.secrets.items.BloodMoonManager getBloodMoonManager() { return bloodMoonManager; }
 
     public MidasBlessingManager getMidasBlessingManager() { return midasBlessingManager; }
 
