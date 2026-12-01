@@ -15,6 +15,7 @@ import io.github.itzlazynox67.secrets.items.SpeedDemonAbilityListener;
 import io.github.itzlazynox67.secrets.items.MasterKeyAbilityListener;
 import io.github.itzlazynox67.secrets.items.ChampionBladeAbilityListener;
 import io.github.itzlazynox67.secrets.items.TarnishSwordAbilityListener;
+import io.github.itzlazynox67.secrets.items.PoseidonsWrathAbilityListener;
 import io.github.itzlazynox67.secrets.items.MidasBlessingManager;
 import io.github.itzlazynox67.secrets.items.MidasBlessingRevokeMenu;
 import org.bukkit.command.PluginCommand;
@@ -56,6 +57,7 @@ public final class SecretsPlugin extends JavaPlugin {
         this.masterKeyAbilityListener = new MasterKeyAbilityListener(this);
         getServer().getPluginManager().registerEvents(new ChampionBladeAbilityListener(this), this);
         getServer().getPluginManager().registerEvents(new TarnishSwordAbilityListener(this), this);
+        getServer().getPluginManager().registerEvents(new PoseidonsWrathAbilityListener(this), this);
         getServer().getPluginManager().registerEvents(masterKeyAbilityListener, this);
         this.artifactAbilityListener = new ArtifactAbilityListener(this);
         getServer().getPluginManager().registerEvents(new SilenceTrustShardListener(this), this);
