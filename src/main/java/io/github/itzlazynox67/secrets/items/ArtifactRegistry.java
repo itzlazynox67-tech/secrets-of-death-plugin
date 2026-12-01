@@ -186,7 +186,21 @@ public final class ArtifactRegistry {
         String collectionLore = (definition.id().equals("silence") || definition.id().equals("cycletation") || definition.id().equals("poseidons_wrath"))
                 ? "&8Standalone artifact"
                 : definition.id().equals("godswill") ? "&8Cycletation reward" : "&7Secrets of Death and Destruction";
-        if (definition.id().equals("speed_demon")) {
+        if (definition.id().equals("shadow_harvester")) {
+            meta.setUnbreakable(true);
+            meta.setLore(java.util.List.of(
+                    color("&8Standalone artifact"),
+                    color("&5&lAbilities"),
+                    color("&dShadow Teleport &7- Sneak + right-click to teleport where you are looking."),
+                    color("&dShadow Throw &7- Right-click to throw the Harvester; hitting a player pulls them back to you."),
+                    color("&dShadow Army &7- Sneak + left-click to summon 10 attacking shadow clones for 15 seconds."),
+                    color("&dEternal Harvest &7- Sneak + swap-hand key to empower yourself for 10 seconds."),
+                    color("&7During Eternal Harvest, hits release shadow waves and heal you; kills create soul bursts."),
+                    color("&7Your Shadow Army gains purple effects and shadow-wave attacks during Eternal Harvest."),
+                    color("&8Shadow Army: 3m | Eternal Harvest: 4m"),
+                    color("&8ID: shadow_harvester")
+            ));
+        } else if (definition.id().equals("speed_demon")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
                     color("&8Standalone artifact"),
