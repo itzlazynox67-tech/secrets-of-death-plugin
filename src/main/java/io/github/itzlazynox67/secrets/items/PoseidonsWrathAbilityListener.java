@@ -29,7 +29,6 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     private final Map<UUID, Integer> combos = new HashMap<>();
     private final Map<UUID, Long> prisonCooldowns = new HashMap<>();
     private final Map<UUID, Long> maelstromCooldowns = new HashMap<>();
-    private final Map<UUID, Long> riptideCooldowns = new HashMap<>();
     private final Set<UUID> graspActive = new HashSet<>();
 
     public PoseidonsWrathAbilityListener(SecretsPlugin plugin) {
@@ -283,17 +282,14 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     private void riptideLaunch(Player player) {
-        if (!ready(riptideCooldowns, player, 2000L)) return;
-        if (!player.isInWaterOrRain()) {
-            player.sendMessage(ChatColor.AQUA + "Riptide needs water or rain.");
-            return;
-        }
-        riptideCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + 2000L);
-        Vector launch = player.getEyeLocation().getDirection().normalize().multiply(2.5);
+        // Riptide is intentionally cooldown-free and silent.
+        if (!player.isInWaterOrRain()) return;
+
+        Vector launch = player.getEyeLocation().getDirection().normalize().multiply(4.5);
         player.setVelocity(launch);
         player.setFallDistance(0);
-        player.getWorld().spawnParticle(Particle.SPLASH, player.getLocation(), 30, 0.6, 0.6, 0.6, 0.15);
-        player.getWorld().spawnParticle(Particle.BUBBLE, player.getLocation(), 24, 0.5, 0.5, 0.5, 0.08);
+        player.getWorld().spawnParticle(Particle.SPLASH, player.getLocation(), 42, 0.7, 0.7, 0.7, 0.18);
+        player.getWorld().spawnParticle(Particle.BUBBLE, player.getLocation(), 32, 0.6, 0.6, 0.6, 0.1);
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1.0f, 1.0f);
     }
 
