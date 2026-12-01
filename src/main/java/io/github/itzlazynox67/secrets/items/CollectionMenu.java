@@ -42,7 +42,7 @@ public final class CollectionMenu implements Listener, CommandExecutor {
         menu.setItem(22, entry(plugin.getArtifactRegistry().createItem("shadow_harvester"), "Shadow Harvester", "A standalone mace artifact with two shadow abilities."));
         menu.setItem(24, entry(plugin.getArtifactRegistry().createItem("speed_demon"), "Speed Demon's Soul", "Speed Mode, Speed Dash, Speed Beam, and REGEARA."));
         menu.setItem(26, entry(plugin.getArtifactRegistry().createItem("midas"), "Midas", "A standalone golden artifact with Golden Touch, Golden Reversal, Golden Eternity, and Golden Cataclysm."));
-        menu.setItem(18, entry(plugin.getArtifactRegistry().createItem("poseidons_wrath"), "Poseidon's Wrath", "A standalone water artifact with four abilities and aquatic passives."));
+        menu.setItem(18, entry(plugin.getArtifactRegistry().createItem("poseidons_wrath"), "Poseidon's Wrath", "A custom blue mace-trident with Water Prison, Maelstrom, Abyssal Grasp, and ocean passives."));
         menu.setItem(4, entry(plugin.getArtifactRegistry().createItem("master_key"), "Master Key", "Item Lock and Dimensional Exile."));
         menu.setItem(6, entry(plugin.getArtifactRegistry().createItem("enchanted_totem"), "Immortality", "An enchanted Totem of Undying that returns after activation when held in the offhand."));
         menu.setItem(8, entry(plugin.getArtifactRegistry().createItem("champions_blade"), "Champion's Blade", "Recruit the Cause, manage hierarchy, and deliver justice."));
