@@ -42,6 +42,7 @@ public final class CollectionMenu implements Listener, CommandExecutor {
         menu.setItem(22, entry(plugin.getArtifactRegistry().createItem("shadow_harvester"), "Shadow Harvester", "A standalone mace artifact with two shadow abilities."));
         menu.setItem(24, entry(plugin.getArtifactRegistry().createItem("speed_demon"), "Speed Demon's Soul", "Speed Mode, Speed Dash, Speed Beam, and REGEARA."));
         menu.setItem(26, entry(plugin.getArtifactRegistry().createItem("midas"), "Midas", "A standalone golden artifact with Golden Touch, Golden Reversal, Golden Eternity, and Golden Cataclysm."));
+        menu.setItem(18, entry(plugin.getArtifactRegistry().createItem("poseidons_wrath"), "Poseidon's Wrath", "A standalone water artifact with four abilities and aquatic passives."));
         menu.setItem(4, entry(plugin.getArtifactRegistry().createItem("master_key"), "Master Key", "Item Lock and Dimensional Exile."));
         menu.setItem(6, entry(plugin.getArtifactRegistry().createItem("enchanted_totem"), "Immortality", "An enchanted Totem of Undying that returns after activation when held in the offhand."));
         menu.setItem(8, entry(plugin.getArtifactRegistry().createItem("champions_blade"), "Champion's Blade", "Recruit the Cause, manage hierarchy, and deliver justice."));
@@ -105,7 +106,7 @@ public final class CollectionMenu implements Listener, CommandExecutor {
         }
         if (id == null) {
             int slot = event.getSlot();
-            if (title.equals(ChatColor.DARK_AQUA + "Artifacts")) id = slot == 9 ? "book" : slot == 13 ? "silence" : slot == 17 ? "cycletation" : slot == 22 ? "shadow_harvester" : slot == 24 ? "speed_demon" : slot == 26 ? "midas" : slot == 4 ? "master_key" : slot == 8 ? "champions_blade" : slot == 2 ? "tarnish_sword" : null;
+            if (title.equals(ChatColor.DARK_AQUA + "Artifacts")) id = slot == 9 ? "book" : slot == 13 ? "silence" : slot == 17 ? "cycletation" : slot == 22 ? "shadow_harvester" : slot == 24 ? "speed_demon" : slot == 26 ? "midas" : slot == 4 ? "master_key" : slot == 8 ? "champions_blade" : slot == 2 ? "tarnish_sword" : slot == 18 ? "poseidons_wrath" : null;
         }
         if (id == null) return;
         ItemStack reward;
