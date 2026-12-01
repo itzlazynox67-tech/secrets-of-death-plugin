@@ -259,6 +259,7 @@ public final class ArtifactRegistry {
                     color("&bOcean's Blessing &7- Water breathing, underwater night vision, and no mining fatigue."),
                     color("&bTidal Movement &7- Faster swimming and Dolphin's Grace underwater."),
                     color("&bAbyssal Defense &7- Resistance I while submerged."),
+                    color("&bStorm's Favor &7- Water abilities gain extra range and power during rain or thunderstorms."),
                     color("&bHydrokinesis &7- Water particles surround the wielder."),
                     color("&bOcean's Dominion &7- Aquatic abilities are enhanced in water."),
                     color("&8ID: poseidons_wrath")
