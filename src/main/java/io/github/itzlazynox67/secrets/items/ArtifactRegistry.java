@@ -43,6 +43,7 @@ public final class ArtifactRegistry {
         register("master_key", "Master Key", "modeling:master_key", "Locks the use of a selected item for one hour or exiles nearby players to its endless prison dimension.");
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
+        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:trident", "A standalone ocean artifact with Tsunami, Water Prison, Maelstrom, Divine Storm, and aquatic passives.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
@@ -85,6 +86,7 @@ public final class ArtifactRegistry {
             case "speed_demon" -> Material.WARPED_FUNGUS_ON_A_STICK;
             case "master_key" -> Material.TRIPWIRE_HOOK;
             case "champions_blade", "tarnish_sword" -> Material.NETHERITE_SWORD;
+            case "poseidons_wrath" -> Material.TRIDENT;
             case "midas_blessing", "enchanted_totem" -> Material.TOTEM_OF_UNDYING;
             case "godswill" -> Material.TRIDENT;
             case "cycletation" -> Material.WRITTEN_BOOK;
@@ -111,6 +113,7 @@ public final class ArtifactRegistry {
             case "speed_demon" -> "&b&lSpeed Demon's Soul";
             case "master_key" -> "&5&lMaster Key";
             case "champions_blade" -> "&b&lChampion's Blade";
+            case "poseidons_wrath" -> "&3&lPoseidon's Wrath";
             case "midas_blessing" -> "&e&lMidas Blessing";
             case "enchanted_totem" -> "&5&lImmortality";
             case "godswill" -> "&b&lGod's Will";
@@ -174,7 +177,7 @@ public final class ArtifactRegistry {
         } else {
             meta.setDisplayName(color(styledName));
         }
-        String collectionLore = (definition.id().equals("silence") || definition.id().equals("cycletation"))
+        String collectionLore = (definition.id().equals("silence") || definition.id().equals("cycletation") || definition.id().equals("poseidons_wrath"))
                 ? "&8Standalone artifact"
                 : definition.id().equals("godswill") ? "&8Cycletation reward" : "&7Secrets of Death and Destruction";
         if (definition.id().equals("speed_demon")) {
@@ -234,6 +237,24 @@ public final class ArtifactRegistry {
         } else if (definition.id().equals("champions_blade")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(color("&8Standalone artifact"), color("&b&lChampion's Cause"), color("&7Sneak + right-click, then hit a player to invite them."), color("&7Right-click to manage members, tiers, and justice."), color("&7Owner: Strength III, Speed II, Fire Resistance."), color("&7Members: Strength III and protection from fellow members."), color("&8Hierarchy: LT5 through HT1")));
+        } else if (definition.id().equals("poseidons_wrath")) {
+            meta.setUnbreakable(true);
+            meta.setLore(java.util.List.of(
+                    color("&8Standalone artifact"),
+                    color("&3&lFour Abilities"),
+                    color("&bTsunami &7- Send a damaging wave forward that knocks enemies back."),
+                    color("&bWater Prison &7- Trap all nearby enemy players in separate water spheres."),
+                    color("&bMaelstrom &7- Create a whirlpool that pulls nearby enemies inward."),
+                    color("&bDivine Storm &7- Call a damaging storm with lightning and water attacks."),
+                    color("&3&lPassives"),
+                    color("&bOcean's Blessing &7- Water breathing, underwater night vision, and no mining fatigue."),
+                    color("&bTidal Movement &7- Faster swimming and Dolphin's Grace underwater."),
+                    color("&bAbyssal Defense &7- Resistance I while submerged."),
+                    color("&bStorm's Favor &7- Stronger abilities during rain."),
+                    color("&bHydrokinesis &7- Water particles and enhanced aquatic visuals."),
+                    color("&bOcean's Dominion &7- Aquatic passives and abilities are enhanced in water."),
+                    color("&8ID: poseidons_wrath")
+            ));
         } else if (definition.id().equals("enchanted_totem")) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
