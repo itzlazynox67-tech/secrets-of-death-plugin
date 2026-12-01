@@ -193,11 +193,12 @@ public final class ArtifactRegistry {
                     color("&5&lAbilities"),
                     color("&dShadow Teleport &7- Sneak + right-click to teleport where you are looking."),
                     color("&dShadow Throw &7- Right-click to throw the Harvester; hitting a player pulls them back to you."),
-                    color("&dShadow Army &7- Sneak + left-click to summon 10 attacking shadow clones for 15 seconds."),
+                    color("&dAbyssal Cleave &7- Sneak + left-click to unleash a massive dark-energy slash that hits enemy players within 20 blocks."),
+                    color("&dTeam Invite &7- Right-click a player while holding the Harvester to invite them; they right-click you to accept."),
+                    color("&dRemove Teammate &7- Sneak + right-click a teammate to remove them."),
                     color("&dEternal Harvest &7- Sneak + swap-hand key to empower yourself for 10 seconds."),
                     color("&7During Eternal Harvest, hits release shadow waves and heal you; kills create soul bursts."),
-                    color("&7Your Shadow Army gains purple effects and shadow-wave attacks during Eternal Harvest."),
-                    color("&8Shadow Army: 3m | Eternal Harvest: 4m"),
+                    color("&8Abyssal Cleave: 90s | Eternal Harvest: 4m"),
                     color("&8ID: shadow_harvester")
             ));
         } else if (definition.id().equals("speed_demon")) {
