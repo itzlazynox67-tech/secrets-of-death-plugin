@@ -96,7 +96,9 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                 || !(event.getEntity() instanceof LivingEntity target) || target.equals(attacker)) return;
 
         UUID id = attacker.getUniqueId();
-        
+        // Hits during the active Grasp animation must not build the next combo.
+        if (graspActive.contains(id)) return;
+
         int combo = Math.min(MAX_COMBO, combos.getOrDefault(id, 0) + 1);
         combos.put(id, combo);
         attacker.sendActionBar(net.kyori.adventure.text.Component.text("§bAbyssal Grasp: " + combo + "/" + MAX_COMBO));
@@ -155,11 +157,27 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     if (pull.lengthSquared() > 0.2) target.setVelocity(pull.normalize().multiply(0.55).setY(0.18));
                     if (ticks % 20 == 0) target.damage((caster.getWorld().hasStorm() || caster.isInWater()) ? 3.0 : 2.0, caster);
                 }
-                for (int i = 0; i < 36; i++) {
-                    double angle = (Math.PI * 2 * i / 36.0) + ticks * 0.12;
-                    double radius = 1.0 + (ticks % 30) * 0.16;
-                    Location p = center.clone().add(Math.cos(angle) * radius, 0.25 + (ticks % 20) * 0.08, Math.sin(angle) * radius);
-                    world.spawnParticle(Particle.SPLASH, p, 2, 0.08, 0.08, 0.08, 0.02);
+                // Three rising, rotating particle ribbons create a visible tornado funnel.
+                double spin = ticks * 0.16;
+                for (int strand = 0; strand < 3; strand++) {
+                    for (int step = 0; step < 14; step++) {
+                        double height = 0.25 + step * 0.30;
+                        double taper = 0.65 + (height * 0.16);
+                        double angle = spin + strand * (Math.PI * 2 / 3.0) + step * 0.34;
+                        double radius = taper + Math.sin(spin + step * 0.45) * 0.12;
+                        Location p = center.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+                        world.spawnParticle(Particle.SPLASH, p, 2, 0.06, 0.08, 0.06, 0.015);
+                        if (step % 2 == 0) {
+                            world.spawnParticle(Particle.BUBBLE, p, 1, 0.04, 0.05, 0.04, 0.01);
+                        }
+                    }
+                }
+                // A wider, fast-spinning base makes the funnel read as a whirlpool.
+                for (int i = 0; i < 24; i++) {
+                    double angle = spin * 1.4 + (Math.PI * 2 * i / 24.0);
+                    double radius = 2.0 + Math.sin(spin + i * 0.3) * 0.25;
+                    Location base = center.clone().add(Math.cos(angle) * radius, 0.12, Math.sin(angle) * radius);
+                    world.spawnParticle(Particle.SPLASH, base, 1, 0.08, 0.03, 0.08, 0.01);
                 }
                 ticks += 5;
             }
@@ -175,9 +193,6 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         }
         World world = caster.getWorld();
         world.playSound(caster.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.6f, 0.8f);
-        Map<UUID, Location> releaseLocations = new HashMap<>();
-        for (Player target : targets) releaseLocations.put(target.getUniqueId(), target.getLocation().clone());
-
         new BukkitRunnable() {
             int ticks = 0;
             @Override public void run() {
@@ -188,7 +203,10 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                         target.setVelocity(new Vector(0, -1.8, 0));
                         target.getWorld().playSound(target.getLocation(), Sound.ENTITY_PLAYER_SPLASH, 1.0f, 0.7f);
                     }
+                    // Always clear both states when Grasp ends so the next combo starts at 0/5.
+                    combos.remove(caster.getUniqueId());
                     graspActive.remove(caster.getUniqueId());
+                    if (caster.isOnline()) caster.sendActionBar(net.kyori.adventure.text.Component.text("§bAbyssal Grasp ended — combo reset"));
                     cancel();
                     return;
                 }
@@ -209,13 +227,34 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     private void tentacle(World world, Location from, Location to) {
-        Location start = from.clone().add(0, 0.5, 0);
-        Location end = to.clone().add(0, 0.8, 0);
-        Vector delta = end.toVector().subtract(start.toVector());
-        for (int i = 1; i <= 12; i++) {
-            Location point = start.clone().add(delta.clone().multiply(i / 12.0));
-            world.spawnParticle(Particle.DUST, point, 2, 0.08, 0.08, 0.08, 0,
-                    new Particle.DustOptions(Color.fromRGB(30, 150, 255), 1.5f));
+        Location start = from.clone().add(0, 0.45, 0);
+        Location end = to.clone().add(0, 0.85, 0);
+        Vector direction = end.toVector().subtract(start.toVector());
+        Vector side = new Vector(-direction.getZ(), 0, direction.getX());
+        if (side.lengthSquared() < 0.001) side = new Vector(1, 0, 0);
+        side.normalize();
+
+        // A curved, gently waving arc instead of a straight line of particles.
+        double bend = Math.min(2.2, Math.max(0.65, direction.length() * 0.10));
+        double phase = (System.currentTimeMillis() % 2400L) / 2400.0 * Math.PI * 2.0;
+        Particle.DustOptions deepBlue = new Particle.DustOptions(Color.fromRGB(20, 105, 235), 1.8f);
+        Particle.DustOptions brightBlue = new Particle.DustOptions(Color.fromRGB(65, 205, 255), 1.15f);
+
+        for (int i = 1; i <= 20; i++) {
+            double t = i / 20.0;
+            double curve = Math.sin(t * Math.PI) * bend;
+            double wave = Math.sin(t * Math.PI * 2.0 + phase) * 0.22;
+            Location point = start.clone()
+                    .add(direction.clone().multiply(t))
+                    .add(side.clone().multiply(curve + wave))
+                    .add(0, Math.sin(t * Math.PI) * 0.35, 0);
+            world.spawnParticle(Particle.DUST, point, 1, 0.025, 0.025, 0.025, 0, deepBlue);
+            if (i % 2 == 0) {
+                world.spawnParticle(Particle.SPLASH, point, 1, 0.04, 0.04, 0.04, 0.01);
+            }
+            if (i % 4 == 0) {
+                world.spawnParticle(Particle.DUST, point, 1, 0.02, 0.02, 0.02, 0, brightBlue);
+            }
         }
     }
 
