@@ -43,7 +43,7 @@ public final class ArtifactRegistry {
         register("master_key", "Master Key", "modeling:master_key", "Locks the use of a selected item for one hour or exiles nearby players to its endless prison dimension.");
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
-        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:trident", "A standalone ocean artifact with Tsunami, Water Prison, Maelstrom, Divine Storm, and aquatic passives.");
+        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A standalone ocean artifact with Tsunami, Water Prison, Maelstrom, Divine Storm, and aquatic passives.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
@@ -86,7 +86,7 @@ public final class ArtifactRegistry {
             case "speed_demon" -> Material.WARPED_FUNGUS_ON_A_STICK;
             case "master_key" -> Material.TRIPWIRE_HOOK;
             case "champions_blade", "tarnish_sword" -> Material.NETHERITE_SWORD;
-            case "poseidons_wrath" -> Material.TRIDENT;
+            case "poseidons_wrath" -> Material.MACE;
             case "midas_blessing", "enchanted_totem" -> Material.TOTEM_OF_UNDYING;
             case "godswill" -> Material.TRIDENT;
             case "cycletation" -> Material.WRITTEN_BOOK;
