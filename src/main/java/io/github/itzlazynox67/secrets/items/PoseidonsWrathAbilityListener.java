@@ -8,6 +8,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -76,16 +78,23 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onWeaponHit(EntityDamageByEntityEvent event) {
-        if (event.getEntity() instanceof Player victim && holding(victim)) {
-            // Any hit received before the fifth combo strike breaks the chain.
-            if (combos.getOrDefault(victim.getUniqueId(), 0) < MAX_COMBO) {
-                combos.remove(victim.getUniqueId());
-                lastComboHit.remove(victim.getUniqueId());
-                victim.sendActionBar(net.kyori.adventure.text.Component.text("§bPoseidon's Wrath combo reset"));
-            }
+    public void onAnyDamageResetCombo(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player victim) || !holding(victim)) return;
+        if (combos.getOrDefault(victim.getUniqueId(), 0) > 0) {
+            combos.remove(victim.getUniqueId());
+            lastComboHit.remove(victim.getUniqueId());
+            victim.sendActionBar(net.kyori.adventure.text.Component.text("§bPoseidon's Wrath combo reset"));
         }
+    }
 
+    @EventHandler
+    public void onSneakSwing(PlayerAnimationEvent event) {
+        Player player = event.getPlayer();
+        if (player.isSneaking() && holding(player)) maelstrom(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onWeaponHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker) || !holding(attacker)
                 || !(event.getEntity() instanceof LivingEntity target) || target.equals(attacker)) return;
 
@@ -108,7 +117,8 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     private void waterPrison(Player caster) {
         if (!ready(prisonCooldowns, caster, 45000L)) return;
         prisonCooldowns.put(caster.getUniqueId(), System.currentTimeMillis() + 45000L);
-        List<Player> targets = nearbyPlayers(caster, 14.0);
+        double prisonRadius = 14.0 + (caster.getWorld().hasStorm() ? 3.0 : 0.0) + (caster.isInWater() ? 3.0 : 0.0);
+        List<Player> targets = nearbyPlayers(caster, prisonRadius);
         if (targets.isEmpty()) {
             caster.sendMessage(ChatColor.GRAY + "No enemy players are close enough for Water Prison.");
             return;
@@ -145,10 +155,11 @@ public final class PoseidonsWrathAbilityListener implements Listener {
             int ticks = 0;
             @Override public void run() {
                 if (ticks >= 100 || !caster.isOnline()) { cancel(); return; }
-                for (Player target : nearbyPlayers(caster, 13.0)) {
+                double maelstromRadius = 13.0 + (caster.getWorld().hasStorm() ? 3.0 : 0.0) + (caster.isInWater() ? 3.0 : 0.0);
+                for (Player target : nearbyPlayers(caster, maelstromRadius)) {
                     Vector pull = center.toVector().subtract(target.getLocation().toVector());
                     if (pull.lengthSquared() > 0.2) target.setVelocity(pull.normalize().multiply(0.55).setY(0.18));
-                    if (ticks % 20 == 0) target.damage(2.0, caster);
+                    if (ticks % 20 == 0) target.damage((caster.getWorld().hasStorm() || caster.isInWater()) ? 3.0 : 2.0, caster);
                 }
                 for (int i = 0; i < 36; i++) {
                     double angle = (Math.PI * 2 * i / 36.0) + ticks * 0.12;
@@ -260,14 +271,13 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     boolean submerged = player.isInWater();
                     player.addPotionEffect(new PotionEffect(PotionEffectType.WATER_BREATHING, 60, 0, true, false, false));
                     if (submerged) {
+                        player.removePotionEffect(PotionEffectType.MINING_FATIGUE);
                         player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 260, 0, true, false, false));
                         player.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 60, 1, true, false, false));
                         player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 60, 0, true, false, false));
                         player.setRemainingAir(player.getMaximumAir());
                     }
-                    if (submerged || player.getWorld().hasStorm()) {
-                        player.getWorld().spawnParticle(Particle.SPLASH, player.getLocation().add(0, 1, 0), 3, 0.35, 0.45, 0.35, 0.01);
-                    }
+                    player.getWorld().spawnParticle(Particle.SPLASH, player.getLocation().add(0, 1, 0), 3, 0.35, 0.45, 0.35, 0.01);
                 }
             }
         }.runTaskTimer(plugin, 1L, 40L);
