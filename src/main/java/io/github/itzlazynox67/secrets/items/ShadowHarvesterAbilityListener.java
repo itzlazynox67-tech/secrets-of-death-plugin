@@ -178,7 +178,7 @@ public final class ShadowHarvesterAbilityListener implements Listener {
                     else zombie.setTarget(null);
                     if (isEternalHarvestActive(ownerId)) {
                         zombie.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION,
-                                zombie.getLocation().add(0, 1.0, 0), 5, 0.35, 0.5, 0.35, 0,
+                                zombie.getLocation().add(0, 1.65, 0), 5, 0.25, 0.2, 0.25, 0,
                                 new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.0f));
                     }
                 }
@@ -188,6 +188,13 @@ public final class ShadowHarvesterAbilityListener implements Listener {
                 }
             }
         }.runTaskTimer(plugin, 1L, 5L);
+    }
+
+    private UUID findCloneOwner(UUID cloneId) {
+        for (Map.Entry<UUID, java.util.List<UUID>> entry : activeClones.entrySet()) {
+            if (entry.getValue().contains(cloneId)) return entry.getKey();
+        }
+        return null;
     }
 
     private Player findNearestEnemy(Player owner, Location from, double range) {
@@ -259,14 +266,36 @@ public final class ShadowHarvesterAbilityListener implements Listener {
 
     @EventHandler
     public void onEternalHarvestHit(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Zombie clone && event.getEntity() instanceof Player cloneVictim) {
+            UUID cloneOwnerId = findCloneOwner(clone.getUniqueId());
+            Player cloneOwner = cloneOwnerId == null ? null : Bukkit.getPlayer(cloneOwnerId);
+            if (cloneOwner != null && isEternalHarvestActive(cloneOwnerId)
+                    && !isSameScoreboardTeam(cloneOwner, cloneVictim)) {
+                Location hit = cloneVictim.getLocation();
+                hit.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, hit, 12,
+                        0.45, 0.5, 0.45, 0.02,
+                        new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 0.9f));
+                UUID ownerId = cloneOwner.getUniqueId();
+                if (shadowWaveGuard.add(ownerId)) {
+                    for (Player nearby : hit.getWorld().getPlayers()) {
+                        if (nearby.equals(cloneVictim) || nearby.equals(cloneOwner)
+                                || isSameScoreboardTeam(cloneOwner, nearby)
+                                || nearby.getLocation().distanceSquared(hit) > 6.25) continue;
+                        nearby.damage(1.0, cloneOwner);
+                    }
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> shadowWaveGuard.remove(ownerId), 1L);
+                }
+            }
+            return;
+        }
         if (!(event.getDamager() instanceof Player attacker)
                 || !(event.getEntity() instanceof Player victim)
                 || !isShadowHarvester(attacker.getInventory().getItemInMainHand())
                 || !isEternalHarvestActive(attacker.getUniqueId())
                 || isSameScoreboardTeam(attacker, victim)) return;
 
-        UUID victimId = victim.getUniqueId();
-        if (!shadowWaveGuard.add(victimId)) return;
+        UUID attackerId = attacker.getUniqueId();
+        if (!shadowWaveGuard.add(attackerId)) return;
         attacker.setHealth(Math.min(attacker.getAttribute(Attribute.MAX_HEALTH).getValue(),
                 attacker.getHealth() + 2.0));
         Location center = victim.getLocation();
@@ -279,7 +308,7 @@ public final class ShadowHarvesterAbilityListener implements Listener {
                     || nearby.getLocation().distanceSquared(center) > 16.0) continue;
             nearby.damage(2.0, attacker);
         }
-        Bukkit.getScheduler().runTaskLater(plugin, () -> shadowWaveGuard.remove(victimId), 1L);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> shadowWaveGuard.remove(attackerId), 1L);
     }
 
     @EventHandler
