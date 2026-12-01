@@ -24,11 +24,9 @@ import java.util.*;
 public final class PoseidonsWrathAbilityListener implements Listener {
     private static final String ID = "poseidons_wrath";
     private static final int MAX_COMBO = 5;
-    private static final long COMBO_WINDOW_MS = 3500L;
     private final SecretsPlugin plugin;
     private final NamespacedKey artifactKey;
     private final Map<UUID, Integer> combos = new HashMap<>();
-    private final Map<UUID, Long> lastComboHit = new HashMap<>();
     private final Map<UUID, Long> prisonCooldowns = new HashMap<>();
     private final Map<UUID, Long> maelstromCooldowns = new HashMap<>();
     private final Map<UUID, Long> riptideCooldowns = new HashMap<>();
@@ -82,7 +80,6 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         if (!(event.getEntity() instanceof Player victim) || !holding(victim)) return;
         if (combos.getOrDefault(victim.getUniqueId(), 0) > 0) {
             combos.remove(victim.getUniqueId());
-            lastComboHit.remove(victim.getUniqueId());
             victim.sendActionBar(net.kyori.adventure.text.Component.text("§bPoseidon's Wrath combo reset"));
         }
     }
@@ -99,16 +96,13 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                 || !(event.getEntity() instanceof LivingEntity target) || target.equals(attacker)) return;
 
         UUID id = attacker.getUniqueId();
-        long now = System.currentTimeMillis();
-        if (now - lastComboHit.getOrDefault(id, 0L) > COMBO_WINDOW_MS) combos.remove(id);
-        lastComboHit.put(id, now);
+        
         int combo = Math.min(MAX_COMBO, combos.getOrDefault(id, 0) + 1);
         combos.put(id, combo);
         attacker.sendActionBar(net.kyori.adventure.text.Component.text("§bAbyssal Grasp: " + combo + "/" + MAX_COMBO));
 
         if (combo == MAX_COMBO && graspActive.add(id)) {
             combos.remove(id);
-            lastComboHit.remove(id);
             attacker.sendMessage(ChatColor.AQUA + "Abyssal Grasp unleashed!");
             abyssalGrasp(attacker);
         }
@@ -203,6 +197,7 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     Location loc = target.getLocation();
                     target.setVelocity(new Vector(0, 0.12, 0));
                     target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 10, true, false, false));
+                    target.setNoDamageTicks(0);
                     target.damage(2.0, caster);
                     world.spawnParticle(Particle.SPLASH, loc.clone().add(0, 0.8, 0), 18, 0.5, 0.8, 0.5, 0.12);
                     world.spawnParticle(Particle.BUBBLE_COLUMN_UP, loc, 8, 0.4, 0.5, 0.4, 0.04);
