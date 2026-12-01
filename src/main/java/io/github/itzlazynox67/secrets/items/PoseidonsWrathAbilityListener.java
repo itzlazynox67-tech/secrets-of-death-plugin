@@ -209,9 +209,9 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     private void tentacle(World world, Location from, Location to) {
-        Vector start = from.toVector().add(new Vector(0, 0.5, 0));
-        Vector end = to.toVector().add(new Vector(0, 0.8, 0));
-        Vector delta = end.clone().subtract(start);
+        Location start = from.clone().add(0, 0.5, 0);
+        Location end = to.clone().add(0, 0.8, 0);
+        Vector delta = end.toVector().subtract(start.toVector());
         for (int i = 1; i <= 12; i++) {
             Location point = start.clone().add(delta.clone().multiply(i / 12.0));
             world.spawnParticle(Particle.DUST, point, 2, 0.08, 0.08, 0.08, 0,
