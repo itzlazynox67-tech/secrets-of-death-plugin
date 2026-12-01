@@ -43,7 +43,7 @@ public final class ArtifactRegistry {
         register("master_key", "Master Key", "modeling:master_key", "Locks the use of a selected item for one hour or exiles nearby players to its endless prison dimension.");
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
-        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A standalone ocean artifact with Tsunami, Water Prison, Maelstrom, Divine Storm, and aquatic passives.");
+        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A custom blue mace-trident hybrid with Density V, Wind Burst III, Riptide IV, Water Prison, Maelstrom, Abyssal Grasp, and ocean passives.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
@@ -120,6 +120,12 @@ public final class ArtifactRegistry {
             case "cycletation" -> "&b&lCycletation";
             default -> "&c&o" + definition.displayName();
         };
+        if (definition.id().equals("poseidons_wrath")) {
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.DENSITY, 5, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.WIND_BURST, 3, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.RIPTIDE, 4, true);
+            meta.setUnbreakable(true);
+        }
         if (definition.id().equals("tarnish_sword")) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.SHARPNESS, 5, true);
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 3, true);
@@ -241,18 +247,20 @@ public final class ArtifactRegistry {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
                     color("&8Standalone artifact"),
-                    color("&3&lFour Abilities"),
-                    color("&bTsunami &7- Send a damaging wave forward that knocks enemies back."),
-                    color("&bWater Prison &7- Trap all nearby enemy players in separate water spheres."),
-                    color("&bMaelstrom &7- Create a whirlpool that pulls nearby enemies inward."),
-                    color("&bDivine Storm &7- Call a damaging storm with lightning and water attacks."),
+                    color("&3&lWeapon Enchantments"),
+                    color("&bDensity V &7- Powerful falling smash attacks."),
+                    color("&bWind Burst III &7- Launch upward after a successful smash."),
+                    color("&bRiptide IV &7- Launch in the direction you look while in water or rain."),
+                    color("&3&lActive Abilities"),
+                    color("&bWater Prison &7- Sneak + right-click to trap nearby players in individual water spheres for 5 seconds."),
+                    color("&bMaelstrom &7- Sneak + left-click to pull nearby players into a damaging whirlpool."),
+                    color("&bAbyssal Grasp &7- Every 5 consecutive weapon hits charges the ability; getting hit resets the combo. At 5 hits, water tentacles grab nearby players and deal rapid damage for 10 seconds before releasing them downward."),
                     color("&3&lPassives"),
                     color("&bOcean's Blessing &7- Water breathing, underwater night vision, and no mining fatigue."),
                     color("&bTidal Movement &7- Faster swimming and Dolphin's Grace underwater."),
                     color("&bAbyssal Defense &7- Resistance I while submerged."),
-                    color("&bStorm's Favor &7- Stronger abilities during rain."),
-                    color("&bHydrokinesis &7- Water particles and enhanced aquatic visuals."),
-                    color("&bOcean's Dominion &7- Aquatic passives and abilities are enhanced in water."),
+                    color("&bHydrokinesis &7- Water particles surround the wielder."),
+                    color("&bOcean's Dominion &7- Aquatic abilities are enhanced in water."),
                     color("&8ID: poseidons_wrath")
             ));
         } else if (definition.id().equals("enchanted_totem")) {
