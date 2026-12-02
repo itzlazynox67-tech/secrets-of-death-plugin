@@ -165,9 +165,10 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     target.setRemainingAir(0);
 
                     Location bubbleCenter = anchor.clone().add(0, 1.8, 0);
-                    bubbleSphere(world, bubbleCenter, 2.4, 1.8);
-                    if (ticks % 5 == 0) {
-                        world.spawnParticle(Particle.BUBBLE_COLUMN_UP, bubbleCenter, 18, 1.15, 1.5, 1.15, 0.025);
+                    // Render a lightweight bubble outline only twice per second.
+                    if (ticks % 10 == 0) {
+                        bubbleSphere(world, bubbleCenter, 2.4, 1.8);
+                        world.spawnParticle(Particle.BUBBLE_COLUMN_UP, bubbleCenter, 4, 0.65, 0.8, 0.65, 0.01);
                     }
                     // Apply actual Minecraft drowning damage while the bubble holds the target.
                     if (ticks > 0 && ticks % 20 == 0) {
@@ -180,19 +181,23 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     private void bubbleSphere(World world, Location center, double horizontalRadius, double verticalRadius) {
-        int points = 42;
-        for (int i = 0; i < points; i++) {
-            double y = -1.0 + (2.0 * i / (points - 1));
-            double ringRadius = Math.sqrt(1.0 - y * y);
-            int ringPoints = 14;
-            for (int j = 0; j < ringPoints; j++) {
-                double angle = (2.0 * Math.PI * j / ringPoints) + (i * 0.12);
-                double x = Math.cos(angle) * ringRadius * horizontalRadius;
-                double z = Math.sin(angle) * ringRadius * horizontalRadius;
-                Location point = center.clone().add(x, y * verticalRadius, z);
-                world.spawnParticle(Particle.BUBBLE, point, 1, 0.025, 0.025, 0.025, 0.005);
+        // Three sparse latitude rings plus the top and bottom keep the bubble readable
+        // without spawning hundreds of particles for every trapped player.
+        int ringPoints = 8;
+        double[] heights = {-0.72, 0.0, 0.72};
+        for (double height : heights) {
+            double ringRadius = Math.sqrt(1.0 - height * height);
+            for (int i = 0; i < ringPoints; i++) {
+                double angle = Math.PI * 2.0 * i / ringPoints;
+                Location point = center.clone().add(
+                        Math.cos(angle) * ringRadius * horizontalRadius,
+                        height * verticalRadius,
+                        Math.sin(angle) * ringRadius * horizontalRadius);
+                world.spawnParticle(Particle.BUBBLE, point, 1, 0, 0, 0, 0);
             }
         }
+        world.spawnParticle(Particle.BUBBLE, center.clone().add(0, verticalRadius, 0), 1, 0, 0, 0, 0);
+        world.spawnParticle(Particle.BUBBLE, center.clone().subtract(0, verticalRadius, 0), 1, 0, 0, 0, 0);
     }
 
     private void maelstrom(Player caster) {
@@ -211,26 +216,29 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     if (pull.lengthSquared() > 0.2) target.setVelocity(pull.normalize().multiply(0.55).setY(0.18));
                     if (ticks % 20 == 0) target.damage((caster.getWorld().hasStorm() || caster.isInWater()) ? 3.0 : 2.0, caster);
                 }
-                // A clear tornado funnel: narrow at ground level, widening toward the top.
-                // Sparse rising bubbles keep the shape readable without flooding the screen.
+                // Visible rotating water funnel: splash bursts make the tornado easy to see,
+                // with a smaller bubble trail to preserve performance.
                 double spin = ticks * 0.22;
                 for (int strand = 0; strand < 3; strand++) {
-                    for (int step = 0; step < 9; step++) {
-                        double height = 0.35 + step * 0.62;
-                        double radius = 0.35 + (height / 5.5) * 2.35;
+                    for (int step = 0; step < 7; step++) {
+                        double height = 0.35 + step * 0.78;
+                        double radius = 0.45 + (height / 5.8) * 2.15;
                         double angle = spin + strand * (Math.PI * 2.0 / 3.0) + step * 0.42;
-                        Location bubble = center.clone().add(
+                        Location swirl = center.clone().add(
                                 Math.cos(angle) * radius,
                                 height,
                                 Math.sin(angle) * radius);
-                        world.spawnParticle(Particle.BUBBLE, bubble, 1, 0, 0, 0, 0.015);
+                        world.spawnParticle(Particle.SPLASH, swirl, 2, 0.08, 0.12, 0.08, 0.015);
+                        if (step % 2 == 0) {
+                            world.spawnParticle(Particle.BUBBLE, swirl, 1, 0.03, 0.05, 0.03, 0.01);
+                        }
                     }
                 }
-                // A small rotating water ring anchors the tornado at its base.
-                for (int i = 0; i < 10; i++) {
-                    double angle = -spin * 1.7 + Math.PI * 2.0 * i / 10.0;
-                    Location base = center.clone().add(Math.cos(angle) * 0.55, 0.12, Math.sin(angle) * 0.55);
-                    world.spawnParticle(Particle.BUBBLE, base, 1, 0, 0, 0, 0.01);
+                // A rotating splash ring marks the tornado's base.
+                for (int i = 0; i < 8; i++) {
+                    double angle = -spin * 1.7 + Math.PI * 2.0 * i / 8.0;
+                    Location base = center.clone().add(Math.cos(angle) * 0.8, 0.15, Math.sin(angle) * 0.8);
+                    world.spawnParticle(Particle.SPLASH, base, 2, 0.04, 0.04, 0.04, 0.01);
                 }
                 ticks += 5;
             }
