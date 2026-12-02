@@ -53,9 +53,15 @@ public final class PoseidonsWrathAbilityListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onAbilityInput(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND) return;
         Player player = event.getPlayer();
-        if (!holding(player)) return;
+        if (event.getHand() == EquipmentSlot.OFF_HAND) {
+            if (holding(player)) {
+                event.setCancelled(true);
+                PoseidonTrustShardListener.giveShard(plugin, player);
+            }
+            return;
+        }
+        if (event.getHand() != EquipmentSlot.HAND || !holding(player)) return;
         Action action = event.getAction();
 
         if (player.isSneaking() && (action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK)) {
@@ -91,6 +97,13 @@ public final class PoseidonsWrathAbilityListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onWeaponHit(EntityDamageByEntityEvent event) {
+        if (event.getEntity() instanceof Player protectedTarget
+                && isPoseidonProtected(protectedTarget)
+                && event.getDamager() instanceof Player attacker
+                && holding(attacker)) {
+            event.setCancelled(true);
+            return;
+        }
         if (!(event.getDamager() instanceof Player attacker) || !holding(attacker)
                 || !(event.getEntity() instanceof LivingEntity target) || target.equals(attacker)) return;
 
@@ -210,7 +223,8 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     return;
                 }
                 for (Player target : targets) {
-                    if (!target.isOnline() || target.isDead() || !target.getWorld().equals(world)) continue;
+                    if (!target.isOnline() || target.isDead() || !target.getWorld().equals(world)
+                            || isPoseidonProtected(target)) continue;
                     Location loc = target.getLocation();
                     target.setVelocity(new Vector(0, 0.12, 0));
                     target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 10, true, false, false));
@@ -275,10 +289,20 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     private List<Player> nearbyPlayers(Player caster, double radius) {
         List<Player> result = new ArrayList<>();
         for (Entity entity : caster.getNearbyEntities(radius, radius, radius)) {
-            if (entity instanceof Player target && !target.equals(caster)
+            if (entity instanceof Player target && !target.equals(caster) && !isPoseidonProtected(target)
                     && target.getLocation().distanceSquared(caster.getLocation()) <= radius * radius) result.add(target);
         }
         return result;
+    }
+
+    private boolean isPoseidonProtected(Player target) {
+        if (owns(target)) return true;
+        for (Player holder : Bukkit.getOnlinePlayers()) {
+            if (holder.equals(target) || !owns(holder)) continue;
+            if (plugin.getConfig().getBoolean("poseidons_wrath.trusted."
+                    + holder.getUniqueId() + "." + target.getUniqueId(), false)) return true;
+        }
+        return false;
     }
 
     private void riptideLaunch(Player player) {
