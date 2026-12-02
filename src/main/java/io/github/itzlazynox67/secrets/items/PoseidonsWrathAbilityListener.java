@@ -138,7 +138,10 @@ public final class PoseidonsWrathAbilityListener implements Listener {
             new BukkitRunnable() {
                 int ticks = 0;
                 @Override public void run() {
-                    if (!target.isOnline() || target.isDead() || ticks >= 100 || !target.getWorld().equals(world)) {
+                    if (!target.isOnline() || target.isDead() || ticks >= 100
+                            || !target.getWorld().equals(world) || isPoseidonProtected(target)) {
+                        target.removePotionEffect(PotionEffectType.SLOWNESS);
+                        target.removePotionEffect(PotionEffectType.JUMP_BOOST);
                         cancel();
                         return;
                     }
