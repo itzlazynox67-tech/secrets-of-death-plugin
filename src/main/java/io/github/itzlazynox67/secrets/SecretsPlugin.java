@@ -30,6 +30,9 @@ public final class SecretsPlugin extends JavaPlugin {
     private MidasAbilityListener midasAbilityListener;
     private SpeedDemonAbilityListener speedDemonAbilityListener;
     private MasterKeyAbilityListener masterKeyAbilityListener;
+    private PoseidonsWrathAbilityListener poseidonsWrathAbilityListener;
+    private ShadowHarvesterAbilityListener shadowHarvesterAbilityListener;
+    private TarnishSwordAbilityListener tarnishSwordAbilityListener;
     private MidasBlessingManager midasBlessingManager;
     private MidasBlessingRevokeMenu midasBlessingRevokeMenu;
     private LifeManager lifeManager;
@@ -57,14 +60,16 @@ public final class SecretsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(speedDemonAbilityListener, this);
         this.masterKeyAbilityListener = new MasterKeyAbilityListener(this);
         getServer().getPluginManager().registerEvents(new ChampionBladeAbilityListener(this), this);
-        getServer().getPluginManager().registerEvents(new TarnishSwordAbilityListener(this), this);
-        getServer().getPluginManager().registerEvents(new PoseidonsWrathAbilityListener(this), this);
+        this.tarnishSwordAbilityListener = new TarnishSwordAbilityListener(this);
+        getServer().getPluginManager().registerEvents(tarnishSwordAbilityListener, this);
+        this.poseidonsWrathAbilityListener = new PoseidonsWrathAbilityListener(this);
+        getServer().getPluginManager().registerEvents(poseidonsWrathAbilityListener, this);
         getServer().getPluginManager().registerEvents(new PoseidonTrustShardListener(this), this);
         getServer().getPluginManager().registerEvents(masterKeyAbilityListener, this);
         this.artifactAbilityListener = new ArtifactAbilityListener(this);
         getServer().getPluginManager().registerEvents(new SilenceTrustShardListener(this), this);
         this.silenceAbilityListener = new SilenceAbilityListener(this);
-        ShadowHarvesterAbilityListener shadowHarvesterAbilityListener = new ShadowHarvesterAbilityListener(this);
+        this.shadowHarvesterAbilityListener = new ShadowHarvesterAbilityListener(this);
         getServer().getPluginManager().registerEvents(artifactAbilityListener, this);
         getServer().getPluginManager().registerEvents(silenceAbilityListener, this);
         getServer().getPluginManager().registerEvents(shadowHarvesterAbilityListener, this);
@@ -97,6 +102,15 @@ public final class SecretsPlugin extends JavaPlugin {
         }
         if ("master_key".equalsIgnoreCase(artifactId)) {
             return masterKeyAbilityListener != null && masterKeyAbilityListener.resetCooldowns(player);
+        }
+        if ("poseidons_wrath".equalsIgnoreCase(artifactId)) {
+            return poseidonsWrathAbilityListener != null && poseidonsWrathAbilityListener.resetCooldowns(player);
+        }
+        if ("shadow_harvester".equalsIgnoreCase(artifactId)) {
+            return shadowHarvesterAbilityListener != null && shadowHarvesterAbilityListener.resetCooldowns(player);
+        }
+        if ("tarnish_sword".equalsIgnoreCase(artifactId)) {
+            return tarnishSwordAbilityListener != null && tarnishSwordAbilityListener.resetCooldowns(player);
         }
         if ("silence".equalsIgnoreCase(artifactId)) {
             return silenceAbilityListener != null && silenceAbilityListener.resetCooldowns(player, artifactId);
