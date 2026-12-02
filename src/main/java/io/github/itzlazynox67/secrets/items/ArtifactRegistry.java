@@ -43,10 +43,10 @@ public final class ArtifactRegistry {
         register("master_key", "Master Key", "modeling:master_key", "Locks the use of a selected item for one hour or exiles nearby players to its endless prison dimension.");
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
-        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A custom blue mace-trident hybrid with Density V, Wind Burst III, Riptide IV, Water Prison, Maelstrom, Abyssal Grasp, and ocean passives.");
+        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A custom blue mace-trident hybrid reward claimed from Cycletation, with Water Prison, Maelstrom, Abyssal Grasp, and ocean passives.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
-        register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
+        register("cycletation", "Cycletation", "modeling:cycle", "A weather and time artifact book containing God's Will, Poseidon's Wrath, and Forged Armor rewards.");
         register("godswill", "God's Will", "minecraft:trident", "A special trident reward from the Cycletation artifact; strikes nearby players with lightning while raining.");
         register("explosion_gift", "Explosion Protection Gift", "modeling:explosion_gift", "A collectible token reserved for the planned protection feature.");
         register("death_helmet", "Death's Overlayer Helmet", "modeling:death_overlayer_helmet", "Collectible armor display item.");
@@ -60,7 +60,7 @@ public final class ArtifactRegistry {
     }
 
     public Collection<ArtifactDefinition> getDefinitions() {
-        return definitions.values().stream().filter(definition -> !definition.id().equals("godswill")).toList();
+        return definitions.values().stream().filter(definition -> !definition.id().equals("godswill") && !definition.id().equals("poseidons_wrath")).toList();
     }
 
     public ArtifactDefinition get(String id) {
@@ -183,9 +183,9 @@ public final class ArtifactRegistry {
         } else {
             meta.setDisplayName(color(styledName));
         }
-        String collectionLore = (definition.id().equals("silence") || definition.id().equals("cycletation") || definition.id().equals("poseidons_wrath"))
+        String collectionLore = (definition.id().equals("silence") || definition.id().equals("cycletation"))
                 ? "&8Standalone artifact"
-                : definition.id().equals("godswill") ? "&8Cycletation reward" : "&7Secrets of Death and Destruction";
+                : (definition.id().equals("godswill") || definition.id().equals("poseidons_wrath")) ? "&8Cycletation reward" : "&7Secrets of Death and Destruction";
         if (definition.id().equals("shadow_harvester")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
@@ -261,7 +261,7 @@ public final class ArtifactRegistry {
         } else if (definition.id().equals("poseidons_wrath")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
-                    color("&8Standalone artifact"),
+                    color("&8Cycletation reward"),
                     color("&3&lWeapon Enchantments"),
                     color("&bDensity V &7- Powerful falling smash attacks."),
                     color("&bWind Burst III &7- Launch upward after a successful smash."),
@@ -277,6 +277,7 @@ public final class ArtifactRegistry {
                     color("&bStorm's Favor &7- Water abilities gain extra range and power during rain or thunderstorms."),
                     color("&bHydrokinesis &7- Water particles surround the wielder."),
                     color("&bOcean's Dominion &7- Aquatic abilities are enhanced in water."),
+                    color("&bTrust Shard &7- Hold Poseidon's Wrath and use your offhand to receive a shard; right-click a player with it to protect them from your abilities."),
                     color("&8ID: poseidons_wrath")
             ));
         } else if (definition.id().equals("enchanted_totem")) {
