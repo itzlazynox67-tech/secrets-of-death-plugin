@@ -16,7 +16,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EntityEquipment;
@@ -45,20 +44,20 @@ public final class ShadowHarvesterAbilityListener implements Listener {
     private static final int SHADOW_ARMY_COUNT = 10;
     private static final long SHADOW_ARMY_COOLDOWN_MS = 180_000L;
     private static final long ETERNAL_HARVEST_COOLDOWN_MS = 240_000L;
+    private static final int ABYSSAL_RUPTURE_HITS = 3;
+    private static final long ABYSSAL_RUPTURE_COOLDOWN_MS = 12_000L;
     private final SecretsPlugin plugin;
     private final Map<UUID, ThrownWeapon> thrownWeapons = new HashMap<>();
     private final Map<UUID, Long> shadowArmyCooldowns = new HashMap<>();
     private final Map<UUID, Long> eternalHarvestCooldowns = new HashMap<>();
-    private final Map<UUID, Long> abyssalCleaveCooldowns = new HashMap<>();
-    private final Map<UUID, java.util.Set<UUID>> shadowTeams = new HashMap<>();
-    private final Map<UUID, PendingTeamInvite> pendingTeamInvites = new HashMap<>();
+    private final Map<UUID, Integer> abyssalRuptureHits = new HashMap<>();
+    private final Map<UUID, Long> abyssalRuptureCooldowns = new HashMap<>();
     private final Map<UUID, java.util.List<UUID>> activeClones = new HashMap<>();
     private final Map<UUID, Long> eternalHarvestActiveUntil = new HashMap<>();
     private final java.util.Set<UUID> shadowWaveGuard = new java.util.HashSet<>();
 
     public ShadowHarvesterAbilityListener(SecretsPlugin plugin) {
         this.plugin = plugin;
-        loadShadowTeams();
         startPassiveParticles();
     }
 
@@ -70,10 +69,6 @@ public final class ShadowHarvesterAbilityListener implements Listener {
         Player player = event.getPlayer();
 
         if (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK) {
-            if (player.isSneaking()) {
-                event.setCancelled(true);
-                abyssalCleave(player);
-            }
             return;
         }
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
@@ -219,169 +214,9 @@ public final class ShadowHarvesterAbilityListener implements Listener {
 
     private boolean isSameScoreboardTeam(Player first, Player second) {
         if (first.getUniqueId().equals(second.getUniqueId())) return true;
-        UUID firstOwner = findShadowTeamOwner(first.getUniqueId());
-        UUID secondOwner = findShadowTeamOwner(second.getUniqueId());
-        if (firstOwner != null || secondOwner != null) {
-            return firstOwner != null && firstOwner.equals(secondOwner);
-        }
         org.bukkit.scoreboard.Team firstTeam = first.getScoreboard().getEntryTeam(first.getName());
         org.bukkit.scoreboard.Team secondTeam = second.getScoreboard().getEntryTeam(second.getName());
         return firstTeam != null && firstTeam.equals(secondTeam);
-    }
-
-    private void loadShadowTeams() {
-        org.bukkit.configuration.ConfigurationSection section =
-                plugin.getConfig().getConfigurationSection("shadow-harvester-teams");
-        if (section == null) return;
-        for (String ownerText : section.getKeys(false)) {
-            try {
-                UUID ownerId = UUID.fromString(ownerText);
-                java.util.Set<UUID> members = new java.util.HashSet<>();
-                for (String memberText : section.getStringList(ownerText)) {
-                    try { members.add(UUID.fromString(memberText)); }
-                    catch (IllegalArgumentException ignored) { }
-                }
-                members.remove(ownerId);
-                if (!members.isEmpty()) shadowTeams.put(ownerId, members);
-            } catch (IllegalArgumentException ignored) { }
-        }
-    }
-
-    private void saveShadowTeams() {
-        plugin.getConfig().set("shadow-harvester-teams", null);
-        for (Map.Entry<UUID, java.util.Set<UUID>> entry : shadowTeams.entrySet()) {
-            java.util.List<String> members = entry.getValue().stream().map(UUID::toString).sorted().toList();
-            plugin.getConfig().set("shadow-harvester-teams." + entry.getKey(), members);
-        }
-        plugin.saveConfig();
-    }
-
-    private UUID findShadowTeamOwner(UUID playerId) {
-        if (shadowTeams.containsKey(playerId)) return playerId;
-        for (Map.Entry<UUID, java.util.Set<UUID>> entry : shadowTeams.entrySet()) {
-            if (entry.getValue().contains(playerId)) return entry.getKey();
-        }
-        return null;
-    }
-
-    @EventHandler
-    public void onShadowHarvesterPlayerInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof Player target)) return;
-        Player actor = event.getPlayer();
-        UUID actorId = actor.getUniqueId();
-        UUID targetId = target.getUniqueId();
-
-        PendingTeamInvite pending = pendingTeamInvites.get(actorId);
-        if (pending != null && pending.ownerId.equals(targetId)) {
-            event.setCancelled(true);
-            if (System.currentTimeMillis() > pending.expiresAt) {
-                pendingTeamInvites.remove(actorId);
-                actor.sendMessage(ChatColor.GRAY + "That Shadow Harvester team invitation has expired.");
-                return;
-            }
-            java.util.Set<UUID> members = shadowTeams.computeIfAbsent(targetId, ignored -> new java.util.HashSet<>());
-            if (findShadowTeamOwner(actorId) != null) {
-                pendingTeamInvites.remove(actorId);
-                actor.sendMessage(ChatColor.RED + "You are already in a Shadow Harvester team.");
-                return;
-            }
-            if (members.size() >= 4) {
-                pendingTeamInvites.remove(actorId);
-                actor.sendMessage(ChatColor.RED + "That Shadow Harvester team is full.");
-                return;
-            }
-            members.add(actorId);
-            pendingTeamInvites.remove(actorId);
-            saveShadowTeams();
-            actor.sendMessage(ChatColor.DARK_PURPLE + "You joined " + target.getName() + "'s Shadow Harvester team.");
-            target.sendMessage(ChatColor.LIGHT_PURPLE + actor.getName() + " joined your team.");
-            actor.playSound(actor.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.4f);
-            target.playSound(target.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.4f);
-            return;
-        }
-
-        if (!isShadowHarvester(actor.getInventory().getItemInMainHand())) return;
-        event.setCancelled(true);
-        if (actorId.equals(targetId)) return;
-
-        UUID actorTeam = findShadowTeamOwner(actorId);
-        if (actor.isSneaking()) {
-            if (!actorId.equals(actorTeam)) {
-                actor.sendMessage(ChatColor.GRAY + "Only the team holder can remove teammates.");
-                return;
-            }
-            java.util.Set<UUID> members = shadowTeams.get(actorId);
-            if (members == null || !members.remove(targetId)) {
-                actor.sendMessage(ChatColor.GRAY + target.getName() + " is not on your team.");
-                return;
-            }
-            if (members.isEmpty()) shadowTeams.remove(actorId);
-            saveShadowTeams();
-            actor.sendMessage(ChatColor.DARK_PURPLE + "Removed " + target.getName() + " from your team.");
-            target.sendMessage(ChatColor.RED + "You were removed from " + actor.getName() + "'s Shadow Harvester team.");
-            return;
-        }
-
-        if (actorTeam != null && !actorTeam.equals(actorId)) {
-            actor.sendMessage(ChatColor.RED + "Only the team holder can invite players.");
-            return;
-        }
-        if (findShadowTeamOwner(targetId) != null) {
-            actor.sendMessage(ChatColor.RED + target.getName() + " is already in a Shadow Harvester team.");
-            return;
-        }
-        java.util.Set<UUID> members = shadowTeams.get(actorId);
-        if (members != null && members.size() >= 4) {
-            actor.sendMessage(ChatColor.RED + "Your Shadow Harvester team is full (4 teammates maximum).");
-            return;
-        }
-        pendingTeamInvites.put(targetId, new PendingTeamInvite(actorId, System.currentTimeMillis() + 30_000L));
-        actor.sendMessage(ChatColor.LIGHT_PURPLE + "Team invitation sent to " + target.getName() + ".");
-        target.sendMessage(ChatColor.DARK_PURPLE + actor.getName()
-                + " invited you to their Shadow Harvester team. Right-click them while holding anything to accept (30 seconds).");
-        target.playSound(target.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.5f);
-    }
-
-    private void abyssalCleave(Player holder) {
-        UUID id = holder.getUniqueId();
-        long now = System.currentTimeMillis();
-        long readyAt = abyssalCleaveCooldowns.getOrDefault(id, 0L);
-        if (now < readyAt) {
-            holder.sendMessage(ChatColor.DARK_PURPLE + "Abyssal Cleave is recharging for "
-                    + Math.max(1, (readyAt - now + 999) / 1000) + "s.");
-            return;
-        }
-        abyssalCleaveCooldowns.put(id, now + 90_000L);
-        Location center = holder.getLocation().clone();
-        World world = holder.getWorld();
-        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.4f, 0.65f);
-        world.playSound(center, Sound.ENTITY_WITHER_SHOOT, 1.0f, 0.7f);
-
-        Vector facing = holder.getLocation().getDirection().setY(0).normalize();
-        if (facing.lengthSquared() < 0.001) facing = new Vector(0, 0, 1);
-        Vector side = new Vector(-facing.getZ(), 0, facing.getX());
-        Location slashCenter = center.clone().add(facing.clone().multiply(5.0)).add(0, 1.2, 0);
-        for (int i = 0; i <= 36; i++) {
-            double angle = Math.PI * i / 36.0;
-            Vector offset = side.clone().multiply(Math.cos(angle) * 7.0)
-                    .setY(Math.sin(angle) * 5.0);
-            Location point = slashCenter.clone().add(offset);
-            world.spawnParticle(Particle.DUST_COLOR_TRANSITION, point, 5, 0.12, 0.12, 0.12, 0,
-                    new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.3f));
-            world.spawnParticle(Particle.SMOKE, point, 2, 0.15, 0.15, 0.15, 0.01);
-        }
-
-        for (Player victim : world.getPlayers()) {
-            if (victim.equals(holder) || isSameScoreboardTeam(holder, victim)
-                    || victim.getLocation().distanceSquared(center) > 400.0) continue;
-            victim.damage(20.0, holder);
-            victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 1, true, false, true));
-            Location hit = victim.getLocation().add(0, 1, 0);
-            world.spawnParticle(Particle.DUST_COLOR_TRANSITION, hit, 35, 0.8, 0.8, 0.8, 0.03,
-                    new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.1f));
-            world.playSound(hit, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.0f, 0.55f);
-        }
-        holder.sendMessage(ChatColor.DARK_PURPLE + "ABYSSAL CLEAVE!");
     }
 
     private void spawnCloneBurst(Location location) {
@@ -428,6 +263,53 @@ public final class ShadowHarvesterAbilityListener implements Listener {
 
     private boolean isEternalHarvestActive(UUID id) {
         return eternalHarvestActiveUntil.getOrDefault(id, 0L) > System.currentTimeMillis();
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onAbyssalRuptureHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker)
+                || !(event.getEntity() instanceof Player struck)
+                || !isShadowHarvester(attacker.getInventory().getItemInMainHand())
+                || isSameScoreboardTeam(attacker, struck)) return;
+
+        UUID id = attacker.getUniqueId();
+        int hits = abyssalRuptureHits.merge(id, 1, Integer::sum);
+        if (hits < ABYSSAL_RUPTURE_HITS) return;
+
+        long now = System.currentTimeMillis();
+        long readyAt = abyssalRuptureCooldowns.getOrDefault(id, 0L);
+        if (now < readyAt) {
+            abyssalRuptureHits.put(id, ABYSSAL_RUPTURE_HITS);
+            return;
+        }
+
+        abyssalRuptureHits.remove(id);
+        abyssalRuptureCooldowns.put(id, now + ABYSSAL_RUPTURE_COOLDOWN_MS);
+        Location center = struck.getLocation().clone().add(0, 1, 0);
+        World world = struck.getWorld();
+        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.1f, 0.75f);
+        world.playSound(center, Sound.ENTITY_WITHER_SHOOT, 0.9f, 0.65f);
+
+        for (int ring = 1; ring <= 3; ring++) {
+            double radius = ring * 2.2;
+            for (int point = 0; point < 32; point++) {
+                double angle = (Math.PI * 2.0 * point) / 32.0;
+                Location particle = center.clone().add(Math.cos(angle) * radius, 0,
+                        Math.sin(angle) * radius);
+                world.spawnParticle(Particle.DUST_COLOR_TRANSITION, particle, 2,
+                        0.08, 0.12, 0.08, 0,
+                        new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.25f));
+            }
+        }
+        world.spawnParticle(Particle.SMOKE, center, 45, 3.5, 1.0, 3.5, 0.04);
+
+        for (Player nearby : world.getPlayers()) {
+            if (nearby.equals(attacker) || isSameScoreboardTeam(attacker, nearby)
+                    || nearby.getLocation().distanceSquared(center) > 49.0) continue;
+            nearby.damage(12.0, attacker);
+            nearby.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0, true, false, true));
+        }
+        attacker.sendMessage(ChatColor.DARK_PURPLE + "ABYSSAL RUPTURE!");
     }
 
     @EventHandler
@@ -883,18 +765,8 @@ public final class ShadowHarvesterAbilityListener implements Listener {
         UUID ownerId = event.getPlayer().getUniqueId();
         removeClones(ownerId);
         eternalHarvestActiveUntil.remove(ownerId);
-        pendingTeamInvites.entrySet().removeIf(entry -> entry.getKey().equals(ownerId) || entry.getValue().ownerId.equals(ownerId));
         for (Map.Entry<UUID, ThrownWeapon> entry : new HashMap<>(thrownWeapons).entrySet()) {
             if (entry.getValue().ownerId.equals(ownerId)) finishThrow(entry.getKey());
-        }
-    }
-
-    private static final class PendingTeamInvite {
-        private final UUID ownerId;
-        private final long expiresAt;
-        private PendingTeamInvite(UUID ownerId, long expiresAt) {
-            this.ownerId = ownerId;
-            this.expiresAt = expiresAt;
         }
     }
 
