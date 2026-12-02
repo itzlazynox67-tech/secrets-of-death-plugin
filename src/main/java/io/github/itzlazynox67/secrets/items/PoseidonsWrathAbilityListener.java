@@ -2,6 +2,7 @@ package io.github.itzlazynox67.secrets.items;
 
 import io.github.itzlazynox67.secrets.SecretsPlugin;
 import org.bukkit.*;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -106,6 +107,8 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         }
         if (!(event.getDamager() instanceof Player attacker) || !holding(attacker)
                 || !(event.getEntity() instanceof LivingEntity target) || target.equals(attacker)) return;
+        // Abyssal Grasp counts only genuine mace smash damage, never ordinary melee hits or ability damage.
+        if (!DamageType.MACE_SMASH.equals(event.getDamageSource().getDamageType())) return;
 
         UUID id = attacker.getUniqueId();
         // Hits during the active Grasp animation must not build the next combo.
