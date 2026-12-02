@@ -137,25 +137,61 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         World world = caster.getWorld();
         world.playSound(caster.getLocation(), Sound.BLOCK_CONDUIT_ACTIVATE, 1.4f, 0.7f);
         for (Player target : targets) {
-            Location anchor = target.getLocation().clone().add(0, 1.2, 0);
+            Location anchor = target.getLocation().clone();
+            int startingAir = target.getRemainingAir();
             new BukkitRunnable() {
                 int ticks = 0;
+
                 @Override public void run() {
                     if (!target.isOnline() || target.isDead() || ticks >= 100
                             || !target.getWorld().equals(world) || isPoseidonProtected(target)) {
-                        target.removePotionEffect(PotionEffectType.SLOWNESS);
-                        target.removePotionEffect(PotionEffectType.JUMP_BOOST);
+                        if (target.isOnline()) {
+                            target.setRemainingAir(Math.max(target.getRemainingAir(), startingAir));
+                            target.removePotionEffect(PotionEffectType.SLOWNESS);
+                            target.removePotionEffect(PotionEffectType.JUMP_BOOST);
+                        }
                         cancel();
                         return;
                     }
+
+                    // Keep the trapped player fixed at the centre of a large spherical water bubble.
+                    if (target.getLocation().distanceSquared(anchor) > 0.0025) {
+                        target.teleport(anchor);
+                    }
                     target.setVelocity(new Vector(0, 0, 0));
+                    target.setFallDistance(0);
                     target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 10, true, false, false));
                     target.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 25, 250, true, false, false));
-                    sphere(world, anchor, 1.15, Color.fromRGB(40, 180, 255));
-                    target.getWorld().spawnParticle(Particle.BUBBLE_COLUMN_UP, target.getLocation().add(0, 0.6, 0), 5, 0.35, 0.5, 0.35, 0.02);
-                    ticks += 5;
+                    target.setRemainingAir(0);
+
+                    Location bubbleCenter = anchor.clone().add(0, 1.8, 0);
+                    bubbleSphere(world, bubbleCenter, 2.4, 1.8);
+                    if (ticks % 5 == 0) {
+                        world.spawnParticle(Particle.BUBBLE_COLUMN_UP, bubbleCenter, 18, 1.15, 1.5, 1.15, 0.025);
+                    }
+                    // Apply actual Minecraft drowning damage while the bubble holds the target.
+                    if (ticks > 0 && ticks % 20 == 0) {
+                        target.damage(2.0, org.bukkit.damage.DamageSource.builder(DamageType.DROWN).build());
+                    }
+                    ticks++;
                 }
-            }.runTaskTimer(plugin, 0L, 5L);
+            }.runTaskTimer(plugin, 0L, 1L);
+        }
+    }
+
+    private void bubbleSphere(World world, Location center, double horizontalRadius, double verticalRadius) {
+        int points = 42;
+        for (int i = 0; i < points; i++) {
+            double y = -1.0 + (2.0 * i / (points - 1));
+            double ringRadius = Math.sqrt(1.0 - y * y);
+            int ringPoints = 14;
+            for (int j = 0; j < ringPoints; j++) {
+                double angle = (2.0 * Math.PI * j / ringPoints) + (i * 0.12);
+                double x = Math.cos(angle) * ringRadius * horizontalRadius;
+                double z = Math.sin(angle) * ringRadius * horizontalRadius;
+                Location point = center.clone().add(x, y * verticalRadius, z);
+                world.spawnParticle(Particle.BUBBLE, point, 1, 0.025, 0.025, 0.025, 0.005);
+            }
         }
     }
 
