@@ -33,7 +33,9 @@ public final class CycletationBookFactory {
                         action("Night", "#009dff", "night"), line("\n"),
                         action("Midnight", "#0008ff", "midnight"), line("\n"),
                         action("Noon", "#b21515", "noon"), line("\n\n"),
-                        action("GODS WILL", "#ff4242", "godswill").decorate(TextDecoration.BOLD).decorate(TextDecoration.ITALIC)
+                        action("GODS WILL", "#ff4242", "godswill").decorate(TextDecoration.BOLD).decorate(TextDecoration.ITALIC),
+                        line("\\n\\n"),
+                        action("POSEIDON'S WRATH", "#168cff", "poseidons_wrath").decorate(TextDecoration.BOLD)
                 ),
                 page(
                         action("Forged Helmet", "#00bbfa", "forged_helmet"), line("\n\n\n"),
