@@ -55,7 +55,7 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     public void onAbilityInput(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         if (event.getHand() == EquipmentSlot.OFF_HAND) {
-            if (holding(player)) {
+            if (isWeapon(event.getItem())) {
                 event.setCancelled(true);
                 PoseidonTrustShardListener.giveShard(plugin, player);
             }
@@ -95,7 +95,7 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         if (player.isSneaking() && holding(player)) maelstrom(player);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onWeaponHit(EntityDamageByEntityEvent event) {
         if (event.getEntity() instanceof Player protectedTarget
                 && isPoseidonProtected(protectedTarget)
