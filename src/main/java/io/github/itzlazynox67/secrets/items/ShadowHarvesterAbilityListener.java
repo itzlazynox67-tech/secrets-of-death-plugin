@@ -559,7 +559,7 @@ public final class ShadowHarvesterAbilityListener implements Listener {
                     target.getWorld().playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1.0f, 0.8f);
                     target.getWorld().playSound(target.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.75f, 1.35f);
                     // The pull hit deals a small bonus hit of damage (one heart).
-                    target.damage(2.0, owner);
+                    target.damage(8.0, owner); // Four hearts on a direct Shadow Harvester throw hit.
                     // The hit player is tethered to the mace while it flies back to the holder.
                     startReturn(id, target);
                     cancel();
