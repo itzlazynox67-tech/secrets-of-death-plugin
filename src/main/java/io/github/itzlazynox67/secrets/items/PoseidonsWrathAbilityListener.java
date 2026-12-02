@@ -311,9 +311,10 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         if (side.lengthSquared() < 0.001) side = new Vector(1, 0, 0);
         side.normalize();
 
-        // Restore the original long, curved kraken-tentacle shape, using only a few bubbles.
+        // Keep the original long, curved kraken-tentacle shape and restore its blue glow.
         double bend = Math.min(2.2, Math.max(0.65, direction.length() * 0.10));
         double phase = (System.currentTimeMillis() % 2400L) / 2400.0 * Math.PI * 2.0;
+        Particle.DustOptions blue = new Particle.DustOptions(Color.fromRGB(35, 145, 255), 1.35f);
         for (int i = 1; i <= 12; i++) {
             double t = i / 12.0;
             double curve = Math.sin(t * Math.PI) * bend;
@@ -322,7 +323,10 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     .add(direction.clone().multiply(t))
                     .add(side.clone().multiply(curve + wave))
                     .add(0, Math.sin(t * Math.PI) * 0.35, 0);
-            world.spawnParticle(Particle.BUBBLE, point, 1, 0, 0, 0, 0.01);
+            world.spawnParticle(Particle.DUST, point, 1, 0.025, 0.025, 0.025, 0, blue);
+            if (i % 3 == 0) {
+                world.spawnParticle(Particle.BUBBLE, point, 1, 0, 0, 0, 0.01);
+            }
         }
     }
 
