@@ -194,8 +194,6 @@ public final class ArtifactRegistry {
                     color("&dShadow Teleport &7- Sneak + right-click to teleport where you are looking."),
                     color("&dShadow Throw &7- Right-click to throw the Harvester; hitting a player pulls them back to you."),
                     color("&dAbyssal Rupture &7- Every 3 successful hits releases a dark shockwave around your target, damaging all enemies within 7 blocks."),
-                    color("&dShadow Teleport &7- Sneak + right-click to teleport where you are looking."),
-                    color("&dShadow Throw &7- Right-click to throw the Harvester; hitting a player pulls it back to you."),
                     color("&dEternal Harvest &7- Sneak + swap-hand key to empower yourself for 10 seconds."),
                     color("&7During Eternal Harvest, hits release shadow waves and heal you; kills create soul bursts."),
                     color("&8Abyssal Rupture: 12s | Eternal Harvest: 4m"),
