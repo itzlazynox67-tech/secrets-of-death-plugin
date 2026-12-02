@@ -277,7 +277,7 @@ public final class ArtifactRegistry {
                     color("&bStorm's Favor &7- Water abilities gain extra range and power during rain or thunderstorms."),
                     color("&bHydrokinesis &7- Water particles surround the wielder."),
                     color("&bOcean's Dominion &7- Aquatic abilities are enhanced in water."),
-                    color("&bTrust Shard &7- Hold Poseidon's Wrath and use your offhand to receive a shard; right-click a player with it to protect them from your abilities."),
+                    color("&bTrust Shard &7- Hold Poseidon's Wrath in your offhand and right-click to receive a shard; right-click a player with it to protect them from your abilities."),
                     color("&8ID: poseidons_wrath")
             ));
         } else if (definition.id().equals("enchanted_totem")) {
