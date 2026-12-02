@@ -257,20 +257,25 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     private void tentacle(World world, Location from, Location to) {
-        Location center = to.clone();
-        // Three sparse bubble coils wrap around the target like the old tentacle effect,
-        // keeping the visual light while still showing the grasp clearly.
-        double phase = (System.currentTimeMillis() % 2600L) / 2600.0 * Math.PI * 2.0;
-        for (int arm = 0; arm < 3; arm++) {
-            double armOffset = arm * (Math.PI * 2.0 / 3.0) + phase;
-            for (int point = 0; point < 8; point++) {
-                double t = point / 7.0;
-                double angle = armOffset + t * Math.PI * 2.2;
-                double radius = 0.48 + Math.sin(t * Math.PI) * 0.12;
-                double y = 0.15 + t * 1.55;
-                Location coil = center.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-                world.spawnParticle(Particle.BUBBLE, coil, 1, 0, 0, 0, 0.01);
-            }
+        Location start = from.clone().add(0, 0.45, 0);
+        Location end = to.clone().add(0, 0.85, 0);
+        Vector direction = end.toVector().subtract(start.toVector());
+        Vector side = new Vector(-direction.getZ(), 0, direction.getX());
+        if (side.lengthSquared() < 0.001) side = new Vector(1, 0, 0);
+        side.normalize();
+
+        // Restore the original long, curved kraken-tentacle shape, using only a few bubbles.
+        double bend = Math.min(2.2, Math.max(0.65, direction.length() * 0.10));
+        double phase = (System.currentTimeMillis() % 2400L) / 2400.0 * Math.PI * 2.0;
+        for (int i = 1; i <= 12; i++) {
+            double t = i / 12.0;
+            double curve = Math.sin(t * Math.PI) * bend;
+            double wave = Math.sin(t * Math.PI * 2.0 + phase) * 0.22;
+            Location point = start.clone()
+                    .add(direction.clone().multiply(t))
+                    .add(side.clone().multiply(curve + wave))
+                    .add(0, Math.sin(t * Math.PI) * 0.35, 0);
+            world.spawnParticle(Particle.BUBBLE, point, 1, 0, 0, 0, 0.01);
         }
     }
 
