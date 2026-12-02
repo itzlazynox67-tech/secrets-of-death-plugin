@@ -172,27 +172,26 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     if (pull.lengthSquared() > 0.2) target.setVelocity(pull.normalize().multiply(0.55).setY(0.18));
                     if (ticks % 20 == 0) target.damage((caster.getWorld().hasStorm() || caster.isInWater()) ? 3.0 : 2.0, caster);
                 }
-                // Three rising, rotating particle ribbons create a visible tornado funnel.
-                double spin = ticks * 0.16;
+                // A clear tornado funnel: narrow at ground level, widening toward the top.
+                // Sparse rising bubbles keep the shape readable without flooding the screen.
+                double spin = ticks * 0.22;
                 for (int strand = 0; strand < 3; strand++) {
-                    for (int step = 0; step < 14; step++) {
-                        double height = 0.25 + step * 0.30;
-                        double taper = 0.65 + (height * 0.16);
-                        double angle = spin + strand * (Math.PI * 2 / 3.0) + step * 0.34;
-                        double radius = taper + Math.sin(spin + step * 0.45) * 0.12;
-                        Location p = center.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-                        world.spawnParticle(Particle.SPLASH, p, 2, 0.06, 0.08, 0.06, 0.015);
-                        if (step % 2 == 0) {
-                            world.spawnParticle(Particle.BUBBLE, p, 1, 0.04, 0.05, 0.04, 0.01);
-                        }
+                    for (int step = 0; step < 9; step++) {
+                        double height = 0.35 + step * 0.62;
+                        double radius = 0.35 + (height / 5.5) * 2.35;
+                        double angle = spin + strand * (Math.PI * 2.0 / 3.0) + step * 0.42;
+                        Location bubble = center.clone().add(
+                                Math.cos(angle) * radius,
+                                height,
+                                Math.sin(angle) * radius);
+                        world.spawnParticle(Particle.BUBBLE, bubble, 1, 0, 0, 0, 0.015);
                     }
                 }
-                // A wider, fast-spinning base makes the funnel read as a whirlpool.
-                for (int i = 0; i < 24; i++) {
-                    double angle = spin * 1.4 + (Math.PI * 2 * i / 24.0);
-                    double radius = 2.0 + Math.sin(spin + i * 0.3) * 0.25;
-                    Location base = center.clone().add(Math.cos(angle) * radius, 0.12, Math.sin(angle) * radius);
-                    world.spawnParticle(Particle.SPLASH, base, 1, 0.08, 0.03, 0.08, 0.01);
+                // A small rotating water ring anchors the tornado at its base.
+                for (int i = 0; i < 10; i++) {
+                    double angle = -spin * 1.7 + Math.PI * 2.0 * i / 10.0;
+                    Location base = center.clone().add(Math.cos(angle) * 0.55, 0.12, Math.sin(angle) * 0.55);
+                    world.spawnParticle(Particle.BUBBLE, base, 1, 0, 0, 0, 0.01);
                 }
                 ticks += 5;
             }
@@ -247,9 +246,10 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                         target.setNoDamageTicks(0);
                         target.damage(2.0, caster);
                     }
-                    world.spawnParticle(Particle.SPLASH, loc.clone().add(0, 0.8, 0), 10, 0.35, 0.55, 0.35, 0.08);
-                    world.spawnParticle(Particle.BUBBLE_COLUMN_UP, loc, 5, 0.3, 0.4, 0.3, 0.03);
-                    tentacle(world, caster.getLocation(), loc);
+                    if (ticks % 3 == 0) {
+                        world.spawnParticle(Particle.BUBBLE, loc.clone().add(0, 0.9, 0), 3, 0.22, 0.45, 0.22, 0.015);
+                        tentacle(world, caster.getLocation(), loc);
+                    }
                 }
                 ticks += 1;
             }
@@ -258,48 +258,18 @@ public final class PoseidonsWrathAbilityListener implements Listener {
 
     private void tentacle(World world, Location from, Location to) {
         Location center = to.clone();
-        Particle.DustOptions deepBlue = new Particle.DustOptions(Color.fromRGB(8, 38, 92), 2.0f);
-        Particle.DustOptions oceanBlue = new Particle.DustOptions(Color.fromRGB(20, 125, 220), 1.55f);
-        Particle.DustOptions cyan = new Particle.DustOptions(Color.fromRGB(80, 225, 255), 1.0f);
-
-        // Three thick-looking kraken arms coil around the target from ankles to shoulders.
+        // Three sparse bubble coils wrap around the target like the old tentacle effect,
+        // keeping the visual light while still showing the grasp clearly.
         double phase = (System.currentTimeMillis() % 2600L) / 2600.0 * Math.PI * 2.0;
         for (int arm = 0; arm < 3; arm++) {
             double armOffset = arm * (Math.PI * 2.0 / 3.0) + phase;
-            for (int point = 0; point < 16; point++) {
-                double t = point / 15.0;
-                double angle = armOffset + t * Math.PI * 3.0;
-                double radius = 0.48 + Math.sin(t * Math.PI) * 0.22;
-                double y = 0.15 + t * 1.65;
-                Location coil = center.clone().add(
-                        Math.cos(angle) * radius,
-                        y,
-                        Math.sin(angle) * radius);
-                world.spawnParticle(Particle.DUST, coil, 1, 0.025, 0.025, 0.025, 0, deepBlue);
-                if (point % 3 == 0) {
-                    Location sucker = coil.clone().add(Math.cos(angle) * 0.07, 0, Math.sin(angle) * 0.07);
-                    world.spawnParticle(Particle.DUST, sucker, 1, 0.015, 0.015, 0.015, 0, oceanBlue);
-                }
-                if (point % 5 == 0) {
-                    world.spawnParticle(Particle.DUST, coil, 1, 0.01, 0.01, 0.01, 0, cyan);
-                }
-            }
-        }
-
-        // A few arcing strands visibly connect the kraken's reach to the wrapped target.
-        Vector direction = center.clone().add(0, 0.9, 0).toVector()
-                .subtract(from.clone().add(0, 0.5, 0).toVector());
-        Vector side = new Vector(-direction.getZ(), 0, direction.getX());
-        if (side.lengthSquared() < 0.001) side = new Vector(1, 0, 0);
-        side.normalize();
-        for (int strand = 0; strand < 2; strand++) {
-            for (int point = 1; point <= 10; point++) {
-                double t = point / 10.0;
-                double bend = Math.sin(t * Math.PI) * (strand == 0 ? 1.15 : -1.15);
-                Location armPoint = from.clone().add(0, 0.5, 0)
-                        .add(direction.clone().multiply(t))
-                        .add(side.clone().multiply(bend));
-                world.spawnParticle(Particle.DUST, armPoint, 1, 0.035, 0.035, 0.035, 0, oceanBlue);
+            for (int point = 0; point < 8; point++) {
+                double t = point / 7.0;
+                double angle = armOffset + t * Math.PI * 2.2;
+                double radius = 0.48 + Math.sin(t * Math.PI) * 0.12;
+                double y = 0.15 + t * 1.55;
+                Location coil = center.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                world.spawnParticle(Particle.BUBBLE, coil, 1, 0, 0, 0, 0.01);
             }
         }
     }
