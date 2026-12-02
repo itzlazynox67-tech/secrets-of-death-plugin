@@ -229,12 +229,26 @@ public final class PoseidonsWrathAbilityListener implements Listener {
                     if (!target.isOnline() || target.isDead() || !target.getWorld().equals(world)
                             || isPoseidonProtected(target)) continue;
                     Location loc = target.getLocation();
-                    target.setVelocity(new Vector(0, 0.12, 0));
-                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 10, true, false, false));
-                    target.setNoDamageTicks(0);
-                    target.damage(2.0, caster);
-                    world.spawnParticle(Particle.SPLASH, loc.clone().add(0, 0.8, 0), 18, 0.5, 0.8, 0.5, 0.12);
-                    world.spawnParticle(Particle.BUBBLE_COLUMN_UP, loc, 8, 0.4, 0.5, 0.4, 0.04);
+                    // Kraken arms whip targets around the caster, with a pulsing lift and inward squeeze.
+                    Vector fromCaster = loc.toVector().subtract(caster.getLocation().toVector());
+                    Vector radial = fromCaster.clone();
+                    radial.setY(0);
+                    if (radial.lengthSquared() < 0.01) radial = new Vector(1, 0, 0);
+                    radial.normalize();
+                    Vector around = new Vector(-radial.getZ(), 0, radial.getX());
+                    double pulse = Math.sin(ticks * 0.42 + target.getUniqueId().hashCode() * 0.01);
+                    Vector fling = around.multiply(0.78)
+                            .add(radial.clone().multiply((ticks / 12) % 2 == 0 ? 0.24 : -0.18))
+                            .setY(ticks % 28 < 5 ? 0.48 : -0.08);
+                    target.setVelocity(fling);
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 4, true, false, false));
+                    // Each squeeze pulse deals one heart; the tentacles remain visually active between pulses.
+                    if (ticks % 10 == 0) {
+                        target.setNoDamageTicks(0);
+                        target.damage(2.0, caster);
+                    }
+                    world.spawnParticle(Particle.SPLASH, loc.clone().add(0, 0.8, 0), 10, 0.35, 0.55, 0.35, 0.08);
+                    world.spawnParticle(Particle.BUBBLE_COLUMN_UP, loc, 5, 0.3, 0.4, 0.3, 0.03);
                     tentacle(world, caster.getLocation(), loc);
                 }
                 ticks += 1;
@@ -243,33 +257,49 @@ public final class PoseidonsWrathAbilityListener implements Listener {
     }
 
     private void tentacle(World world, Location from, Location to) {
-        Location start = from.clone().add(0, 0.45, 0);
-        Location end = to.clone().add(0, 0.85, 0);
-        Vector direction = end.toVector().subtract(start.toVector());
+        Location center = to.clone();
+        Particle.DustOptions deepBlue = new Particle.DustOptions(Color.fromRGB(8, 38, 92), 2.0f);
+        Particle.DustOptions oceanBlue = new Particle.DustOptions(Color.fromRGB(20, 125, 220), 1.55f);
+        Particle.DustOptions cyan = new Particle.DustOptions(Color.fromRGB(80, 225, 255), 1.0f);
+
+        // Three thick-looking kraken arms coil around the target from ankles to shoulders.
+        double phase = (System.currentTimeMillis() % 2600L) / 2600.0 * Math.PI * 2.0;
+        for (int arm = 0; arm < 3; arm++) {
+            double armOffset = arm * (Math.PI * 2.0 / 3.0) + phase;
+            for (int point = 0; point < 16; point++) {
+                double t = point / 15.0;
+                double angle = armOffset + t * Math.PI * 3.0;
+                double radius = 0.48 + Math.sin(t * Math.PI) * 0.22;
+                double y = 0.15 + t * 1.65;
+                Location coil = center.clone().add(
+                        Math.cos(angle) * radius,
+                        y,
+                        Math.sin(angle) * radius);
+                world.spawnParticle(Particle.DUST, coil, 1, 0.025, 0.025, 0.025, 0, deepBlue);
+                if (point % 3 == 0) {
+                    Location sucker = coil.clone().add(Math.cos(angle) * 0.07, 0, Math.sin(angle) * 0.07);
+                    world.spawnParticle(Particle.DUST, sucker, 1, 0.015, 0.015, 0.015, 0, oceanBlue);
+                }
+                if (point % 5 == 0) {
+                    world.spawnParticle(Particle.DUST, coil, 1, 0.01, 0.01, 0.01, 0, cyan);
+                }
+            }
+        }
+
+        // A few arcing strands visibly connect the kraken's reach to the wrapped target.
+        Vector direction = center.clone().add(0, 0.9, 0).toVector()
+                .subtract(from.clone().add(0, 0.5, 0).toVector());
         Vector side = new Vector(-direction.getZ(), 0, direction.getX());
         if (side.lengthSquared() < 0.001) side = new Vector(1, 0, 0);
         side.normalize();
-
-        // A curved, gently waving arc instead of a straight line of particles.
-        double bend = Math.min(2.2, Math.max(0.65, direction.length() * 0.10));
-        double phase = (System.currentTimeMillis() % 2400L) / 2400.0 * Math.PI * 2.0;
-        Particle.DustOptions deepBlue = new Particle.DustOptions(Color.fromRGB(20, 105, 235), 1.8f);
-        Particle.DustOptions brightBlue = new Particle.DustOptions(Color.fromRGB(65, 205, 255), 1.15f);
-
-        for (int i = 1; i <= 20; i++) {
-            double t = i / 20.0;
-            double curve = Math.sin(t * Math.PI) * bend;
-            double wave = Math.sin(t * Math.PI * 2.0 + phase) * 0.22;
-            Location point = start.clone()
-                    .add(direction.clone().multiply(t))
-                    .add(side.clone().multiply(curve + wave))
-                    .add(0, Math.sin(t * Math.PI) * 0.35, 0);
-            world.spawnParticle(Particle.DUST, point, 1, 0.025, 0.025, 0.025, 0, deepBlue);
-            if (i % 2 == 0) {
-                world.spawnParticle(Particle.SPLASH, point, 1, 0.04, 0.04, 0.04, 0.01);
-            }
-            if (i % 4 == 0) {
-                world.spawnParticle(Particle.DUST, point, 1, 0.02, 0.02, 0.02, 0, brightBlue);
+        for (int strand = 0; strand < 2; strand++) {
+            for (int point = 1; point <= 10; point++) {
+                double t = point / 10.0;
+                double bend = Math.sin(t * Math.PI) * (strand == 0 ? 1.15 : -1.15);
+                Location armPoint = from.clone().add(0, 0.5, 0)
+                        .add(direction.clone().multiply(t))
+                        .add(side.clone().multiply(bend));
+                world.spawnParticle(Particle.DUST, armPoint, 1, 0.035, 0.035, 0.035, 0, oceanBlue);
             }
         }
     }
