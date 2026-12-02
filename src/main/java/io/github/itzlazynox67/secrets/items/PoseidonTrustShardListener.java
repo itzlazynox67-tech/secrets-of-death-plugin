@@ -22,22 +22,22 @@ public final class PoseidonTrustShardListener implements Listener {
 
     public PoseidonTrustShardListener(SecretsPlugin plugin) {
         this.plugin = plugin;
-        this.shardKey = new NamespacedKey(plugin, "poseidon_trust_shard");
+        this.shardKey = new NamespacedKey(plugin, "poseidon_trust_heart");
         this.ownerKey = new NamespacedKey(plugin, "poseidon_trust_owner");
     }
 
     public static void giveShard(SecretsPlugin plugin, Player holder) {
-        NamespacedKey shardKey = new NamespacedKey(plugin, "poseidon_trust_shard");
+        NamespacedKey shardKey = new NamespacedKey(plugin, "poseidon_trust_heart");
         NamespacedKey ownerKey = new NamespacedKey(plugin, "poseidon_trust_owner");
         for (ItemStack item : holder.getInventory().getContents()) {
             if (isShard(item, shardKey, ownerKey, holder.getUniqueId())) {
-                holder.sendMessage(ChatColor.AQUA + "Poseidon's Wrath: You already have a Trust Shard.");
+                holder.sendMessage(ChatColor.AQUA + "Poseidon's Wrath: You already have a Heart of the Sea.");
                 return;
             }
         }
-        ItemStack shard = new ItemStack(Material.ECHO_SHARD);
+        ItemStack shard = new ItemStack(Material.HEART_OF_THE_SEA);
         ItemMeta meta = shard.getItemMeta();
-        meta.setDisplayName(ChatColor.BLUE + "" + ChatColor.BOLD + "Poseidon's Trust Shard");
+        meta.setDisplayName(ChatColor.BLUE + "" + ChatColor.BOLD + "Cycletation's Heart of the Sea");
         meta.setLore(List.of(
                 ChatColor.GRAY + "A gift from the wielder of Poseidon's Wrath.",
                 ChatColor.AQUA + "Right-click a player to make them trusted.",
@@ -48,11 +48,11 @@ public final class PoseidonTrustShardListener implements Listener {
         shard.setItemMeta(meta);
         var leftovers = holder.getInventory().addItem(shard);
         leftovers.values().forEach(item -> holder.getWorld().dropItemNaturally(holder.getLocation(), item));
-        holder.sendMessage(ChatColor.AQUA + "Poseidon's Wrath: You received a Trust Shard. Right-click someone with it to grant them immunity to your abilities.");
+        holder.sendMessage(ChatColor.AQUA + "Poseidon's Wrath: You received a Heart of the Sea. Right-click someone with it to grant them immunity to your abilities.");
     }
 
     private static boolean isShard(ItemStack item, NamespacedKey shardKey, NamespacedKey ownerKey, UUID owner) {
-        if (item == null || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()) return false;
+        if (item == null || item.getType() != Material.HEART_OF_THE_SEA || !item.hasItemMeta()) return false;
         var pdc = item.getItemMeta().getPersistentDataContainer();
         String storedOwner = pdc.get(ownerKey, PersistentDataType.STRING);
         return pdc.has(shardKey, PersistentDataType.BYTE) && owner.toString().equals(storedOwner);
@@ -63,7 +63,7 @@ public final class PoseidonTrustShardListener implements Listener {
         if (!(event.getRightClicked() instanceof Player target)) return;
         Player giver = event.getPlayer();
         ItemStack item = giver.getInventory().getItem(event.getHand());
-        if (item == null || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()
+        if (item == null || item.getType() != Material.HEART_OF_THE_SEA || !item.hasItemMeta()
                 || !item.getItemMeta().getPersistentDataContainer().has(shardKey, PersistentDataType.BYTE)) return;
 
         String ownerText = item.getItemMeta().getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING);
@@ -71,12 +71,12 @@ public final class PoseidonTrustShardListener implements Listener {
         try {
             owner = UUID.fromString(ownerText);
         } catch (RuntimeException ex) {
-            giver.sendMessage(ChatColor.RED + "This Poseidon's Trust Shard is invalid.");
+            giver.sendMessage(ChatColor.RED + "This Cycletation's Heart of the Sea is invalid.");
             event.setCancelled(true);
             return;
         }
         if (target.getUniqueId().equals(owner)) {
-            giver.sendMessage(ChatColor.RED + "You cannot use the Trust Shard on its owner.");
+            giver.sendMessage(ChatColor.RED + "You cannot use the Heart of the Sea on its owner.");
             event.setCancelled(true);
             return;
         }
