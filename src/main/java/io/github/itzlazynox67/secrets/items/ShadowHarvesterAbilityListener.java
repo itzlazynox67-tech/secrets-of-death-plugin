@@ -56,6 +56,14 @@ public final class ShadowHarvesterAbilityListener implements Listener {
     private final Map<UUID, Long> eternalHarvestActiveUntil = new HashMap<>();
     private final java.util.Set<UUID> shadowWaveGuard = new java.util.HashSet<>();
 
+    public boolean resetCooldowns(Player player) {
+        UUID id = player.getUniqueId();
+        shadowArmyCooldowns.remove(id);
+        eternalHarvestCooldowns.remove(id);
+        abyssalRuptureCooldowns.remove(id);
+        return true;
+    }
+
     public ShadowHarvesterAbilityListener(SecretsPlugin plugin) {
         this.plugin = plugin;
         startPassiveParticles();
