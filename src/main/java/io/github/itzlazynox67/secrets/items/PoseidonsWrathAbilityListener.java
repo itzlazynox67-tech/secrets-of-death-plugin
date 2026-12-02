@@ -348,6 +348,13 @@ public final class PoseidonsWrathAbilityListener implements Listener {
         }.runTaskTimer(plugin, 1L, 40L);
     }
 
+    public boolean resetCooldowns(Player player) {
+        UUID id = player.getUniqueId();
+        prisonCooldowns.remove(id);
+        maelstromCooldowns.remove(id);
+        return true;
+    }
+
     private boolean ready(Map<UUID, Long> cooldowns, Player player, long cooldown) {
         long until = cooldowns.getOrDefault(player.getUniqueId(), 0L);
         if (System.currentTimeMillis() < until) {
