@@ -30,6 +30,12 @@ public final class TarnishSwordAbilityListener implements Listener {
     private final Map<UUID, Long> stunAbilityCooldowns = new HashMap<>();
     private final NamespacedKey summonOwnerKey;
 
+    public boolean resetCooldowns(Player player) {
+        UUID id = player.getUniqueId();
+        stunAbilityCooldowns.remove(id);
+        return true;
+    }
+
     public TarnishSwordAbilityListener(SecretsPlugin plugin) {
         this.plugin = plugin;
         this.artifactKey = new NamespacedKey(plugin, "collectible_id");
