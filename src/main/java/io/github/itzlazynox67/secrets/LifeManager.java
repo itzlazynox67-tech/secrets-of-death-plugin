@@ -26,6 +26,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private final Map<UUID, Integer> lives = new HashMap<>();
     private final Set<UUID> makers = new HashSet<>();
     private final Map<UUID, Location> makerRespawns = new HashMap<>();
+    private final Map<UUID, String> scoreboardEntries = new HashMap<>();
     private Objective objective;
 
     public LifeManager(JavaPlugin plugin) {
@@ -39,8 +40,18 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         for (String key : cfg.getStringList("life-system.makers")) {
             try { makers.add(UUID.fromString(key)); } catch (IllegalArgumentException ignored) {}
         }
+        if (cfg.isConfigurationSection("life-system.scoreboard-entries")) {
+            for (String key : cfg.getConfigurationSection("life-system.scoreboard-entries").getKeys(false)) {
+                try {
+                    scoreboardEntries.put(UUID.fromString(key), cfg.getString("life-system.scoreboard-entries." + key));
+                } catch (IllegalArgumentException ignored) {}
+            }
+        }
         setupObjective();
         Bukkit.getOnlinePlayers().forEach(this::initializePlayer);
+        // Keep the below-name scoreboard synchronized with plugins that change player names.
+        Bukkit.getScheduler().runTaskTimer(plugin,
+                () -> Bukkit.getOnlinePlayers().forEach(this::updateDisplay), 20L, 20L);
     }
 
     private void setupObjective() {
@@ -64,6 +75,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private void updateDisplay(Player player) {
         String entry = player.getName();
         UUID id = player.getUniqueId();
+        String previousEntry = scoreboardEntries.put(id, entry);
+        if (previousEntry != null && !previousEntry.equals(entry)
+                && !scoreboardEntries.containsValue(previousEntry)) {
+            Bukkit.getScoreboardManager().getMainScoreboard().resetScores(previousEntry);
+        }
+        if (!Objects.equals(previousEntry, entry)) save();
         Score score = objective.getScore(entry);
 
         // Paper's per-score fixed number format renders custom text in the
@@ -93,6 +110,9 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             plugin.getConfig().set("life-system.lives." + entry.getKey(), entry.getValue());
         List<String> makerIds = makers.stream().map(UUID::toString).toList();
         plugin.getConfig().set("life-system.makers", makerIds);
+        for (Map.Entry<UUID, String> entry : scoreboardEntries.entrySet()) {
+            plugin.getConfig().set("life-system.scoreboard-entries." + entry.getKey(), entry.getValue());
+        }
         plugin.saveConfig();
     }
 
