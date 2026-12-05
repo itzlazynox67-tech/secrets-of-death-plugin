@@ -44,6 +44,7 @@ public final class ArtifactRegistry {
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
         register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A custom blue mace-trident hybrid reward claimed from Cycletation, with Water Prison, Maelstrom, Abyssal Grasp, and ocean passives.");
+        register("ban_hammer", "Ban Hammer", "minecraft:mace", "A powerful mace that removes non-OP players from the server on a confirmed kill; OP players are sent to Spectator.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A weather and time artifact book containing God's Will, Poseidon's Wrath, and Forged Armor rewards.");
@@ -86,7 +87,7 @@ public final class ArtifactRegistry {
             case "speed_demon" -> Material.WARPED_FUNGUS_ON_A_STICK;
             case "master_key" -> Material.TRIPWIRE_HOOK;
             case "champions_blade", "tarnish_sword" -> Material.NETHERITE_SWORD;
-            case "poseidons_wrath" -> Material.MACE;
+            case "poseidons_wrath", "ban_hammer" -> Material.MACE;
             case "midas_blessing", "enchanted_totem" -> Material.TOTEM_OF_UNDYING;
             case "godswill" -> Material.TRIDENT;
             case "cycletation" -> Material.WRITTEN_BOOK;
@@ -114,12 +115,20 @@ public final class ArtifactRegistry {
             case "master_key" -> "&5&lMaster Key";
             case "champions_blade" -> "&b&lChampion's Blade";
             case "poseidons_wrath" -> "&3&lPoseidon's Wrath";
+            case "ban_hammer" -> "&4&lBan Hammer";
             case "midas_blessing" -> "&e&lMidas Blessing";
             case "enchanted_totem" -> "&5&lImmortality";
             case "godswill" -> "&b&lGod's Will";
             case "cycletation" -> "&b&lCycletation";
             default -> "&c&o" + definition.displayName();
         };
+        if (definition.id().equals("ban_hammer")) {
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.DENSITY, 5, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.WIND_BURST, 2, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 10, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.MENDING, 1, true);
+            meta.setUnbreakable(true);
+        }
         if (definition.id().equals("poseidons_wrath")) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.DENSITY, 5, true);
             meta.addEnchant(org.bukkit.enchantments.Enchantment.WIND_BURST, 3, true);
@@ -256,6 +265,15 @@ public final class ArtifactRegistry {
         } else if (definition.id().equals("champions_blade")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(color("&8Standalone artifact"), color("&b&lChampion's Cause"), color("&7Sneak + right-click, then hit a player to invite them."), color("&7Right-click to manage members, tiers, and justice."), color("&7Owner: Strength III, Speed II, Fire Resistance."), color("&7Members: Strength III and protection from fellow members."), color("&8Hierarchy: LT5 through HT1")));
+        } else if (definition.id().equals("ban_hammer")) {
+            meta.setUnbreakable(true);
+            meta.setLore(java.util.List.of(
+                    color("&8Standalone artifact"),
+                    color("&4&lFinal Authority"),
+                    color("&cA confirmed kill with this mace removes the victim from the server."),
+                    color("&cOperators are spared the kick and placed in Spectator instead."),
+                    color("&8ID: ban_hammer")
+            ));
         } else if (definition.id().equals("poseidons_wrath")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
