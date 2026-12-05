@@ -75,16 +75,19 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     /**
-     * ScriptedEssentials NPCs can appear as scoreboard entries without being
-     * Bukkit online Players. Give those entries the normal starting life count,
-     * while preserving saved lives for previously tracked offline players.
+     * NPC plugins commonly register fake-player names as scoreboard entries or
+     * team members rather than Bukkit online Players. Include both sources so
+     * NPCs from different plugins receive the normal starting life display.
      */
     private void updateNonPlayerEntries() {
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         Set<String> onlineNames = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) onlineNames.add(player.getName());
 
-        for (String entry : new HashSet<>(board.getEntries())) {
+        Set<String> entries = new HashSet<>(board.getEntries());
+        for (Team team : board.getTeams()) entries.addAll(team.getEntries());
+
+        for (String entry : entries) {
             if (onlineNames.contains(entry)) continue;
 
             UUID trackedId = null;
