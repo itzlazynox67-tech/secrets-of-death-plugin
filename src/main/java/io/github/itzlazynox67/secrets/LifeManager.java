@@ -258,6 +258,34 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             sender.sendMessage(makers.contains(id) ? "§d∞ §fMaker — Infinite Lives" : "§c❤ §fLives: §e" + getLives(id) + "/5");
             return true;
         }
+        if ((args[0].equalsIgnoreCase("randomnpcs") || args[0].equalsIgnoreCase("randomallnpcs"))
+                && args.length == 1) {
+            if (!sender.hasPermission("secrets.lives.admin")) {
+                sender.sendMessage("§cYou do not have permission.");
+                return true;
+            }
+            Set<UUID> changed = new HashSet<>();
+            int skippedMakers = 0;
+            for (org.bukkit.World world : Bukkit.getWorlds()) {
+                for (Player npc : world.getEntitiesByClass(Player.class)) {
+                    UUID id = npc.getUniqueId();
+                    if (Bukkit.getPlayer(id) != null || !changed.add(id)) continue;
+                    if (makers.contains(id)) {
+                        skippedMakers++;
+                        continue;
+                    }
+                    int result = java.util.concurrent.ThreadLocalRandom.current()
+                            .nextInt(1, STARTING_LIVES + 1);
+                    lives.put(id, result);
+                    updateDisplay(npc);
+                }
+            }
+            save();
+            int updated = changed.size() - skippedMakers;
+            sender.sendMessage("§aRandomized lives for " + updated + " loaded NPC(s) (1–5)."
+                    + (skippedMakers > 0 ? " §dSkipped " + skippedMakers + " Maker NPC(s)." : ""));
+            return true;
+        }
         if (args[0].equalsIgnoreCase("random") && (args.length == 1 || args.length == 2)) {
             Player target;
             if (args.length == 1) {
@@ -327,12 +355,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
             return true;
         }
-        sender.sendMessage("§e/lives [player] | /lives random [player] | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
+        sender.sendMessage("§e/lives [player] | /lives random [player] | /lives randomnpcs | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return Arrays.asList("random", "set", "add", "remove", "maker", "unmaker");
+        if (args.length == 1) return Arrays.asList("random", "randomnpcs", "set", "add", "remove", "maker", "unmaker");
         if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         return Collections.emptyList();
     }
