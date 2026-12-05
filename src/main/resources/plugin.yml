@@ -9,6 +9,10 @@ commands:
   lives:
     description: Check and administer player lives and Maker status.
     usage: /lives [player|set|add|remove|maker|unmaker]
+  deathsounds:
+    description: Toggle custom death sounds globally.
+    usage: /deathsounds [on|off]
+    permission: secrets.deathsounds.admin
   artifacts:
     aliases: [artifact]
     description: Open the Secrets artifact menu and manage the collection.
@@ -28,4 +32,7 @@ permissions:
 
   secrets.lives.admin:
     description: Allows administration of player lives and Maker status.
+    default: op
+  secrets.deathsounds.admin:
+    description: Allows global control of custom death sounds.
     default: op
