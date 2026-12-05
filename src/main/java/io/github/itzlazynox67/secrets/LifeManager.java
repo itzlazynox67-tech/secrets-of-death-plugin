@@ -207,7 +207,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             return;
         }
         int currentLives = getLives(id);
-        if (currentLives == 1) {
+        if (currentLives == 1 && plugin.getConfig().getBoolean("death-sounds.enabled", true)) {
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_DEATH, 1.0f, 0.65f);
         }
         int remaining = Math.max(0, currentLives - 1);
