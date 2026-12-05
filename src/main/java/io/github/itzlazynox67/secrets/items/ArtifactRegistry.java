@@ -44,7 +44,7 @@ public final class ArtifactRegistry {
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
         register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A custom blue mace-trident hybrid reward claimed from Cycletation, with Water Prison, Maelstrom, Abyssal Grasp, and ocean passives.");
-        register("ban_hammer", "Ban Hammer", "minecraft:mace", "A powerful mace that removes non-OP players from the server on a confirmed kill; OP players are sent to Spectator.");
+        register("ban_hammer", "Ban Hammer", "minecraft:mace", "Bans players.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
         register("cycletation", "Cycletation", "modeling:cycle", "A weather and time artifact book containing God's Will, Poseidon's Wrath, and Forged Armor rewards.");
@@ -270,9 +270,7 @@ public final class ArtifactRegistry {
             meta.setLore(java.util.List.of(
                     color("&8Standalone server item"),
                     color("&4&lFinal Authority"),
-                    color("&cA confirmed kill with this mace removes the victim from the server."),
-                    color("&cOperators are spared the kick and placed in Spectator instead."),
-                    color("&8ID: ban_hammer")
+                    color("&cBans players.")
             ));
         } else if (definition.id().equals("poseidons_wrath")) {
             meta.setUnbreakable(true);
