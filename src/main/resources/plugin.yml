@@ -9,6 +9,10 @@ commands:
   lives:
     description: Check and administer player lives and Maker status.
     usage: /lives [player|set|add|remove|maker|unmaker]
+  banhammer:
+    description: Gives the standalone Ban Hammer item.
+    usage: /banhammer [player]
+    permission: secrets.banhammer.admin
   deathsounds:
     description: Toggle custom death sounds globally.
     usage: /deathsounds [on|off]
@@ -32,6 +36,9 @@ permissions:
 
   secrets.lives.admin:
     description: Allows administration of player lives and Maker status.
+    default: op
+  secrets.banhammer.admin:
+    description: Allows giving the standalone Ban Hammer.
     default: op
   secrets.deathsounds.admin:
     description: Allows global control of custom death sounds.
