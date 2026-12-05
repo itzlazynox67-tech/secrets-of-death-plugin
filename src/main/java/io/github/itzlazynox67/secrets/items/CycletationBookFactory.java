@@ -40,6 +40,11 @@ public final class CycletationBookFactory {
                         action("Forged Chestplate", "#00bbfa", "forged_chestplate"), line("\n\n\n"),
                         action("Forged Leggings", "#00bbfa", "forged_leggings"), line("\n\n\n"),
                         action("Forged Boots", "#00bbfa", "forged_boots")
+                ),
+                page(
+                        action("POSEIDON'S WRATH", "#168cff", "poseidons_wrath").decorate(TextDecoration.BOLD),
+                        line("\n\n"),
+                        line("A weapon from the depths, bestowed by Cycletation.")
                 )
         );
         meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "collectible_id"),

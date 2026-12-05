@@ -285,6 +285,10 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                 giveOrDrop(player, registry.createItem("godswill"));
                 player.sendMessage(msg("&bYou received God's Will."));
             }
+            case "poseidons_wrath" -> {
+                giveOrDrop(player, registry.createItem("poseidons_wrath"));
+                player.sendMessage(msg("&bYou received Poseidon's Wrath from Cycletation."));
+            }
             case "forged_helmet", "forged_chestplate", "forged_leggings", "forged_boots" -> {
                 long armorReadyAt = forgedArmorCooldowns.getOrDefault(player.getUniqueId(), 0L);
                 if (now < armorReadyAt) {

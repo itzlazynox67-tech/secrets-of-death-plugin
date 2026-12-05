@@ -43,9 +43,11 @@ public final class ArtifactRegistry {
         register("master_key", "Master Key", "modeling:master_key", "Locks the use of a selected item for one hour or exiles nearby players to its endless prison dimension.");
         register("champions_blade", "Champion's Blade", "modeling:champion_blade", "Leads the Cause: recruit members, assign hierarchy tiers, and deliver justice.");
         register("tarnish_sword", "Tarnish Sword", "minecraft:netherite_sword", "A trial-chamber weapon empowered by hit combos, lightning, and storms.");
+        register("poseidons_wrath", "Poseidon's Wrath", "minecraft:mace", "A custom blue mace-trident hybrid reward claimed from Cycletation, with Water Prison, Maelstrom, Abyssal Grasp, and ocean passives.");
+        register("ban_hammer", "Ban Hammer", "minecraft:mace", "Bans players.");
         register("midas_blessing", "Midas Blessing", "minecraft:totem_of_undying", "A protection token that grants immunity to Midas abilities only.");
         register("enchanted_totem", "Immortality", "minecraft:totem_of_undying", "An undying artifact that repeatedly activates while held in the offhand. It returns after each resurrection.");
-        register("cycletation", "Cycletation", "modeling:cycle", "A two-page weather and time artifact book containing God's Will and the Forged Armor rewards.");
+        register("cycletation", "Cycletation", "modeling:cycle", "A weather and time artifact book containing God's Will, Poseidon's Wrath, and Forged Armor rewards.");
         register("godswill", "God's Will", "minecraft:trident", "A special trident reward from the Cycletation artifact; strikes nearby players with lightning while raining.");
         register("explosion_gift", "Explosion Protection Gift", "modeling:explosion_gift", "A collectible token reserved for the planned protection feature.");
         register("death_helmet", "Death's Overlayer Helmet", "modeling:death_overlayer_helmet", "Collectible armor display item.");
@@ -59,7 +61,7 @@ public final class ArtifactRegistry {
     }
 
     public Collection<ArtifactDefinition> getDefinitions() {
-        return definitions.values().stream().filter(definition -> !definition.id().equals("godswill")).toList();
+        return definitions.values().stream().filter(definition -> !definition.id().equals("godswill") && !definition.id().equals("poseidons_wrath") && !definition.id().equals("ban_hammer")).toList();
     }
 
     public ArtifactDefinition get(String id) {
@@ -85,6 +87,7 @@ public final class ArtifactRegistry {
             case "speed_demon" -> Material.WARPED_FUNGUS_ON_A_STICK;
             case "master_key" -> Material.TRIPWIRE_HOOK;
             case "champions_blade", "tarnish_sword" -> Material.NETHERITE_SWORD;
+            case "poseidons_wrath", "ban_hammer" -> Material.MACE;
             case "midas_blessing", "enchanted_totem" -> Material.TOTEM_OF_UNDYING;
             case "godswill" -> Material.TRIDENT;
             case "cycletation" -> Material.WRITTEN_BOOK;
@@ -111,12 +114,27 @@ public final class ArtifactRegistry {
             case "speed_demon" -> "&b&lSpeed Demon's Soul";
             case "master_key" -> "&5&lMaster Key";
             case "champions_blade" -> "&b&lChampion's Blade";
+            case "poseidons_wrath" -> "&3&lPoseidon's Wrath";
+            case "ban_hammer" -> "&4&lBan Hammer";
             case "midas_blessing" -> "&e&lMidas Blessing";
             case "enchanted_totem" -> "&5&lImmortality";
             case "godswill" -> "&b&lGod's Will";
             case "cycletation" -> "&b&lCycletation";
             default -> "&c&o" + definition.displayName();
         };
+        if (definition.id().equals("ban_hammer")) {
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.DENSITY, 5, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.WIND_BURST, 2, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 10, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.MENDING, 1, true);
+            meta.setUnbreakable(true);
+        }
+        if (definition.id().equals("poseidons_wrath")) {
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.DENSITY, 5, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.WIND_BURST, 3, true);
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.RIPTIDE, 4, true);
+            meta.setUnbreakable(true);
+        }
         if (definition.id().equals("tarnish_sword")) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.SHARPNESS, 5, true);
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 3, true);
@@ -176,8 +194,21 @@ public final class ArtifactRegistry {
         }
         String collectionLore = (definition.id().equals("silence") || definition.id().equals("cycletation"))
                 ? "&8Standalone artifact"
-                : definition.id().equals("godswill") ? "&8Cycletation reward" : "&7Secrets of Death and Destruction";
-        if (definition.id().equals("speed_demon")) {
+                : (definition.id().equals("godswill") || definition.id().equals("poseidons_wrath")) ? "&8Cycletation reward" : "&7Secrets of Death and Destruction";
+        if (definition.id().equals("shadow_harvester")) {
+            meta.setUnbreakable(true);
+            meta.setLore(java.util.List.of(
+                    color("&8Standalone artifact"),
+                    color("&5&lAbilities"),
+                    color("&dShadow Teleport &7- Sneak + right-click to teleport where you are looking."),
+                    color("&dShadow Throw &7- Right-click to throw the Harvester; direct hits deal 4 hearts and pull the target back to you."),
+                    color("&dAbyssal Rupture &7- Every 3 successful hits releases a dark shockwave around your target, damaging all enemies within 7 blocks."),
+                    color("&dEternal Harvest &7- Sneak + swap-hand key to empower yourself for 10 seconds."),
+                    color("&7During Eternal Harvest, hits release shadow waves and heal you; kills create soul bursts."),
+                    color("&8Abyssal Rupture: 12s | Eternal Harvest: 4m"),
+                    color("&8ID: shadow_harvester")
+            ));
+        } else if (definition.id().equals("speed_demon")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
                     color("&8Standalone artifact"),
@@ -234,6 +265,35 @@ public final class ArtifactRegistry {
         } else if (definition.id().equals("champions_blade")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(color("&8Standalone artifact"), color("&b&lChampion's Cause"), color("&7Sneak + right-click, then hit a player to invite them."), color("&7Right-click to manage members, tiers, and justice."), color("&7Owner: Strength III, Speed II, Fire Resistance."), color("&7Members: Strength III and protection from fellow members."), color("&8Hierarchy: LT5 through HT1")));
+        } else if (definition.id().equals("ban_hammer")) {
+            meta.setUnbreakable(true);
+            meta.setLore(java.util.List.of(
+                    color("&8Standalone server item"),
+                    color("&4&lFinal Authority"),
+                    color("&cBans players.")
+            ));
+        } else if (definition.id().equals("poseidons_wrath")) {
+            meta.setUnbreakable(true);
+            meta.setLore(java.util.List.of(
+                    color("&8Cycletation reward"),
+                    color("&3&lWeapon Enchantments"),
+                    color("&bDensity V &7- Powerful falling smash attacks."),
+                    color("&bWind Burst III &7- Launch upward after a successful smash."),
+                    color("&bRiptide IV &7- Launch in the direction you look while in water or rain."),
+                    color("&3&lActive Abilities"),
+                    color("&bWater Prison &7- Sneak + right-click to trap nearby players in individual water spheres for 5 seconds."),
+                    color("&bMaelstrom &7- Sneak + left-click to pull nearby players into a damaging whirlpool."),
+                    color("&bAbyssal Grasp &7- Every 5 consecutive weapon hits charges the ability; getting hit resets the combo. Kraken-like tentacles coil around nearby players, fling them around, and squeeze them for 10 seconds before releasing them."),
+                    color("&3&lPassives"),
+                    color("&bOcean's Blessing &7- Water breathing, underwater night vision, and no mining fatigue."),
+                    color("&bTidal Movement &7- Faster swimming and Dolphin's Grace underwater."),
+                    color("&bAbyssal Defense &7- Resistance I while submerged."),
+                    color("&bStorm's Favor &7- Water abilities gain extra range and power during rain or thunderstorms."),
+                    color("&bHydrokinesis &7- Water particles surround the wielder."),
+                    color("&bOcean's Dominion &7- Aquatic abilities are enhanced in water."),
+                    color("&bTrust Shard &7- Hold Poseidon's Wrath in your offhand and right-click to receive a shard; right-click a player with it to protect them from your abilities."),
+                    color("&8ID: poseidons_wrath")
+            ));
         } else if (definition.id().equals("enchanted_totem")) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
