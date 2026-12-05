@@ -245,7 +245,25 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             sender.sendMessage(makers.contains(target.getUniqueId()) ? target.getName() + ": Maker (∞)" : target.getName() + ": " + getLives(target.getUniqueId()) + " lives");
             return true;
         }
-        if (!sender.hasPermission("secrets.lives.admin")) { sender.sendMessage("§cYou don't have permission."); return true; }
+        if (args.length == 1 && args[0].equalsIgnoreCase("random")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("§cOnly a player can use /lives random.");
+                return true;
+            }
+            UUID id = player.getUniqueId();
+            if (makers.contains(id)) {
+                player.sendMessage("§dYou are a Maker and already have infinite lives.");
+                return true;
+            }
+            int result = java.util.concurrent.ThreadLocalRandom.current().nextInt(1, STARTING_LIVES + 1);
+            lives.put(id, result);
+            save();
+            updateDisplay(player);
+            if (player.getGameMode() == GameMode.SPECTATOR) player.setGameMode(GameMode.SURVIVAL);
+            player.sendMessage("§c❤ §fYour random lives result: §e" + result + "/5");
+            return true;
+        }
+        if (!sender.hasPermission("secrets.lives.admin")) { sender.sendMessage("§cYou do not have permission."); return true; }
         String action = args[0].toLowerCase(Locale.ROOT);
         if ((action.equals("maker") || action.equals("unmaker")) && args.length == 2) {
             Player target = Bukkit.getPlayerExact(args[1]);
@@ -278,12 +296,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
             return true;
         }
-        sender.sendMessage("§e/lives [player] | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
+        sender.sendMessage("§e/lives [player] | /lives random | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return Arrays.asList("set", "add", "remove", "maker", "unmaker");
+        if (args.length == 1) return Arrays.asList("random", "set", "add", "remove", "maker", "unmaker");
         if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         return Collections.emptyList();
     }
