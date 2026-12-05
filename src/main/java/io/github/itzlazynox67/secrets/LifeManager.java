@@ -235,15 +235,19 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private Player getEditablePlayerTarget(CommandSender sender, String name) {
         Player target = Bukkit.getPlayerExact(name);
         if (target == null) {
-            sender.sendMessage("§cPlayer must be online.");
-            return null;
+            // Some NPC plugins expose NPCs as Player entities in the world
+            // without registering them as online players. Resolve those too.
+            for (org.bukkit.World world : Bukkit.getWorlds()) {
+                for (Player candidate : world.getEntitiesByClass(Player.class)) {
+                    if (candidate.getName().equalsIgnoreCase(name)) {
+                        target = candidate;
+                        break;
+                    }
+                }
+                if (target != null) break;
+            }
         }
-        // NPCs may be exposed as Player entities by NPC plugins without being
-        // real online players. Never allow life/admin commands to target them.
-        if (Bukkit.getPlayer(target.getUniqueId()) == null) {
-            sender.sendMessage("§cYou cannot change the lives or status of NPCs.");
-            return null;
-        }
+        if (target == null) sender.sendMessage("§cPlayer or NPC must be loaded.");
         return target;
     }
 
