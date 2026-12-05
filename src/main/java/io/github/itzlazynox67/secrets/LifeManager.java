@@ -232,11 +232,56 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         });
     }
 
+    private Player getEditablePlayerTarget(CommandSender sender, String name) {
+        Player target = Bukkit.getPlayerExact(name);
+        if (target == null) {
+            sender.sendMessage("§cPlayer must be online.");
+            return null;
+        }
+        // NPCs may be exposed as Player entities by NPC plugins without being
+        // real online players. Never allow life/admin commands to target them.
+        if (Bukkit.getPlayer(target.getUniqueId()) == null) {
+            sender.sendMessage("§cYou cannot change the lives or status of NPCs.");
+            return null;
+        }
+        return target;
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Usage: /lives <player>"); return true; }
             UUID id = p.getUniqueId();
             sender.sendMessage(makers.contains(id) ? "§d∞ §fMaker — Infinite Lives" : "§c❤ §fLives: §e" + getLives(id) + "/5");
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("random") && (args.length == 1 || args.length == 2)) {
+            Player target;
+            if (args.length == 1) {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("§cUsage: /lives random <player> from console.");
+                    return true;
+                }
+                target = player;
+            } else {
+                if (!sender.hasPermission("secrets.lives.admin")) {
+                    sender.sendMessage("§cYou do not have permission.");
+                    return true;
+                }
+                target = getEditablePlayerTarget(sender, args[1]);
+                if (target == null) return true;
+            }
+            UUID id = target.getUniqueId();
+            if (makers.contains(id)) {
+                sender.sendMessage("§d" + target.getName() + " is a Maker and already has infinite lives.");
+                return true;
+            }
+            int result = java.util.concurrent.ThreadLocalRandom.current().nextInt(1, STARTING_LIVES + 1);
+            lives.put(id, result);
+            save();
+            updateDisplay(target);
+            if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
+            sender.sendMessage("§c❤ §f" + target.getName() + "'s random lives result: §e" + result + "/5");
+            if (target != sender) target.sendMessage("§c❤ §fYour random lives result: §e" + result + "/5");
             return true;
         }
         if (args.length == 1 && !args[0].equalsIgnoreCase("maker") && !args[0].equalsIgnoreCase("unmaker")) {
@@ -245,29 +290,11 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             sender.sendMessage(makers.contains(target.getUniqueId()) ? target.getName() + ": Maker (∞)" : target.getName() + ": " + getLives(target.getUniqueId()) + " lives");
             return true;
         }
-        if (args.length == 1 && args[0].equalsIgnoreCase("random")) {
-            if (!(sender instanceof Player player)) {
-                sender.sendMessage("§cOnly a player can use /lives random.");
-                return true;
-            }
-            UUID id = player.getUniqueId();
-            if (makers.contains(id)) {
-                player.sendMessage("§dYou are a Maker and already have infinite lives.");
-                return true;
-            }
-            int result = java.util.concurrent.ThreadLocalRandom.current().nextInt(1, STARTING_LIVES + 1);
-            lives.put(id, result);
-            save();
-            updateDisplay(player);
-            if (player.getGameMode() == GameMode.SPECTATOR) player.setGameMode(GameMode.SURVIVAL);
-            player.sendMessage("§c❤ §fYour random lives result: §e" + result + "/5");
-            return true;
-        }
         if (!sender.hasPermission("secrets.lives.admin")) { sender.sendMessage("§cYou do not have permission."); return true; }
         String action = args[0].toLowerCase(Locale.ROOT);
         if ((action.equals("maker") || action.equals("unmaker")) && args.length == 2) {
-            Player target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
+            Player target = getEditablePlayerTarget(sender, args[1]);
+            if (target == null) return true;
             UUID id = target.getUniqueId();
             if (action.equals("maker")) {
                 makers.add(id);
@@ -283,8 +310,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             save(); updateDisplay(target); return true;
         }
         if (args.length == 3 && (action.equals("set") || action.equals("add") || action.equals("remove"))) {
-            Player target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
+            Player target = getEditablePlayerTarget(sender, args[1]);
+            if (target == null) return true;
             int amount;
             try { amount = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { sender.sendMessage("§cAmount must be a number."); return true; }
             if (amount < 0) { sender.sendMessage("§cAmount cannot be negative."); return true; }
@@ -296,7 +323,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
             return true;
         }
-        sender.sendMessage("§e/lives [player] | /lives random | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
+        sender.sendMessage("§e/lives [player] | /lives random [player] | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
         return true;
     }
 
