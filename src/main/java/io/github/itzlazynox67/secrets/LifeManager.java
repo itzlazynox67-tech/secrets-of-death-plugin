@@ -84,8 +84,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         Set<String> onlineNames = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) onlineNames.add(player.getName());
 
-        for (String entry : new HashSet<>(objective.getEntries())) {
-            if (onlineNames.contains(entry)) continue;
+        for (String entry : new HashSet<>(board.getEntries())) {
+            if (onlineNames.contains(entry) || !objective.getScore(entry).isScoreSet()) continue;
 
             UUID trackedId = null;
             for (Map.Entry<UUID, String> tracked : scoreboardEntries.entrySet()) {
