@@ -61,7 +61,7 @@ public final class ArtifactRegistry {
     }
 
     public Collection<ArtifactDefinition> getDefinitions() {
-        return definitions.values().stream().filter(definition -> !definition.id().equals("godswill") && !definition.id().equals("poseidons_wrath")).toList();
+        return definitions.values().stream().filter(definition -> !definition.id().equals("godswill") && !definition.id().equals("poseidons_wrath") && !definition.id().equals("ban_hammer")).toList();
     }
 
     public ArtifactDefinition get(String id) {
@@ -268,7 +268,7 @@ public final class ArtifactRegistry {
         } else if (definition.id().equals("ban_hammer")) {
             meta.setUnbreakable(true);
             meta.setLore(java.util.List.of(
-                    color("&8Standalone artifact"),
+                    color("&8Standalone server item"),
                     color("&4&lFinal Authority"),
                     color("&cA confirmed kill with this mace removes the victim from the server."),
                     color("&cOperators are spared the kick and placed in Spectator instead."),
