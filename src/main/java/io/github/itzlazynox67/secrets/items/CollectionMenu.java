@@ -37,7 +37,6 @@ public final class CollectionMenu implements Listener, CommandExecutor {
     public void openArtifacts(Player player) {
         Inventory menu = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + "Artifacts");
         menu.setItem(9, entry(SecretsBookFactory.create(plugin, plugin.getArtifactRegistry().get("book")), "Secrets of Death", "The Secrets of Death collection book."));
-        menu.setItem(10, entry(plugin.getArtifactRegistry().createItem("ban_hammer"), "Ban Hammer", "A mace that kicks defeated players; OP players become spectators."));
         menu.setItem(13, entry(plugin.getArtifactRegistry().createItem("silence"), "Silence", "A separate Warden-themed artifact."));
         menu.setItem(17, entry(plugin.getArtifactRegistry().createItem("cycletation"), "Cycletation", "A two-page weather, time, and armor artifact book."));
         menu.setItem(22, entry(plugin.getArtifactRegistry().createItem("shadow_harvester"), "Shadow Harvester", "A standalone mace artifact with two shadow abilities."));
@@ -106,7 +105,7 @@ public final class CollectionMenu implements Listener, CommandExecutor {
         }
         if (id == null) {
             int slot = event.getSlot();
-            if (title.equals(ChatColor.DARK_AQUA + "Artifacts")) id = slot == 9 ? "book" : slot == 13 ? "silence" : slot == 17 ? "cycletation" : slot == 22 ? "shadow_harvester" : slot == 24 ? "speed_demon" : slot == 26 ? "midas" : slot == 4 ? "master_key" : slot == 8 ? "champions_blade" : slot == 2 ? "tarnish_sword" : slot == 10 ? "ban_hammer" : null;
+            if (title.equals(ChatColor.DARK_AQUA + "Artifacts")) id = slot == 9 ? "book" : slot == 13 ? "silence" : slot == 17 ? "cycletation" : slot == 22 ? "shadow_harvester" : slot == 24 ? "speed_demon" : slot == 26 ? "midas" : slot == 4 ? "master_key" : slot == 8 ? "champions_blade" : slot == 2 ? "tarnish_sword" : null;
         }
         if (id == null) return;
         ItemStack reward;
