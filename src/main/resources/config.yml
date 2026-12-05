@@ -20,3 +20,7 @@ resource-pack:
 messages:
   prefix: "&8[&cSecrets&8] &r"
 
+
+# Global custom death sound toggle. Existing worlds default to enabled.
+death-sounds:
+  enabled: true
