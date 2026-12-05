@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.*;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -49,7 +48,6 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         }
         setupObjective();
         Bukkit.getOnlinePlayers().forEach(this::initializePlayer);
-        // Keep the below-name scoreboard synchronized with plugins that change player names.
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
             updateNonPlayerEntries();
@@ -65,7 +63,6 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         for (Team team : new ArrayList<>(board.getTeams())) {
             if (team.getPrefix() != null && team.getPrefix().contains("❤")) team.unregister();
         }
-
     }
 
     private void initializePlayer(Player player) {
@@ -75,11 +72,19 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     /**
-     * NPC plugins commonly register fake-player names as scoreboard entries or
-     * team members rather than Bukkit online Players. Include both sources so
-     * NPCs from different plugins receive the normal starting life display.
+     * Also scan loaded worlds for player entities that are not on Bukkit's
+     * online-player list. NPC plugins that expose NPCs as Bukkit Player
+     * entities are handled here without depending on a particular NPC plugin.
      */
     private void updateNonPlayerEntries() {
+        for (org.bukkit.World world : Bukkit.getWorlds()) {
+            for (Player npc : world.getEntitiesByClass(Player.class)) {
+                if (Bukkit.getPlayer(npc.getUniqueId()) == null) {
+                    updateDisplay(npc);
+                }
+            }
+        }
+
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         Set<String> onlineNames = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) onlineNames.add(player.getName());
@@ -123,16 +128,15 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private void updateDisplay(Player player) {
         String entry = player.getName();
         UUID id = player.getUniqueId();
+        boolean newLivesEntry = lives.putIfAbsent(id, STARTING_LIVES) == null;
         String previousEntry = scoreboardEntries.put(id, entry);
         if (previousEntry != null && !previousEntry.equals(entry)
                 && !scoreboardEntries.containsValue(previousEntry)) {
             Bukkit.getScoreboardManager().getMainScoreboard().resetScores(previousEntry);
         }
-        if (!Objects.equals(previousEntry, entry)) save();
+        if (newLivesEntry || !Objects.equals(previousEntry, entry)) save();
         Score score = objective.getScore(entry);
 
-        // Paper's per-score fixed number format renders custom text in the
-        // vanilla below-name slot while preserving a numeric score internally.
         if (makers.contains(id)) {
             score.setScore(0);
             score.numberFormat(NumberFormat.fixed(
@@ -142,11 +146,11 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
 
         int value = getLives(id);
         int heartColor = switch (value) {
-            case 5 -> 0xFF5555; // red
-            case 4 -> 0xFFAA00; // orange
-            case 3 -> 0xFFFF55; // yellow
-            case 2 -> 0xAAAAAA; // gray
-            default -> 0x555555; // dark gray at one life or fewer
+            case 5 -> 0xFF5555;
+            case 4 -> 0xFFAA00;
+            case 3 -> 0xFFFF55;
+            case 2 -> 0xAAAAAA;
+            default -> 0x555555;
         };
         score.setScore(value);
         score.numberFormat(NumberFormat.fixed(
@@ -197,7 +201,6 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         }
         int currentLives = getLives(id);
         if (currentLives == 1) {
-            // Distinct final-life death cue, audible around the death location.
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_DEATH, 1.0f, 0.65f);
         }
         int remaining = Math.max(0, currentLives - 1);
