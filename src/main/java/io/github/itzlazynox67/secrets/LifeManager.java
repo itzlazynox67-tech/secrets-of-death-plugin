@@ -50,8 +50,10 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         setupObjective();
         Bukkit.getOnlinePlayers().forEach(this::initializePlayer);
         // Keep the below-name scoreboard synchronized with plugins that change player names.
-        Bukkit.getScheduler().runTaskTimer(plugin,
-                () -> Bukkit.getOnlinePlayers().forEach(this::updateDisplay), 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
+            updateNonPlayerEntries();
+        }, 20L, 20L);
     }
 
     private void setupObjective() {
@@ -70,6 +72,49 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         lives.putIfAbsent(player.getUniqueId(), STARTING_LIVES);
         updateDisplay(player);
         save();
+    }
+
+    /**
+     * ScriptedEssentials NPCs can appear as scoreboard entries without being
+     * Bukkit online Players. Give those entries the normal starting life count,
+     * while preserving saved lives for previously tracked offline players.
+     */
+    private void updateNonPlayerEntries() {
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        Set<String> onlineNames = new HashSet<>();
+        for (Player player : Bukkit.getOnlinePlayers()) onlineNames.add(player.getName());
+
+        for (String entry : new HashSet<>(objective.getEntries())) {
+            if (onlineNames.contains(entry)) continue;
+
+            UUID trackedId = null;
+            for (Map.Entry<UUID, String> tracked : scoreboardEntries.entrySet()) {
+                if (entry.equals(tracked.getValue())) {
+                    trackedId = tracked.getKey();
+                    break;
+                }
+            }
+
+            Score score = objective.getScore(entry);
+            if (trackedId != null && makers.contains(trackedId)) {
+                score.setScore(0);
+                score.numberFormat(NumberFormat.fixed(
+                        Component.text("❤ INF", TextColor.color(0x000000))));
+                continue;
+            }
+
+            int value = trackedId == null ? STARTING_LIVES : getLives(trackedId);
+            int heartColor = switch (value) {
+                case 5 -> 0xFF5555;
+                case 4 -> 0xFFAA00;
+                case 3 -> 0xFFFF55;
+                case 2 -> 0xAAAAAA;
+                default -> 0x555555;
+            };
+            score.setScore(value);
+            score.numberFormat(NumberFormat.fixed(
+                    Component.text("❤ " + value, TextColor.color(heartColor))));
+        }
     }
 
     private void updateDisplay(Player player) {
