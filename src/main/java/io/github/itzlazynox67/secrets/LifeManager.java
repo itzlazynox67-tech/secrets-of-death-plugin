@@ -27,10 +27,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private final Map<UUID, Location> makerRespawns = new HashMap<>();
     private final Map<UUID, String> scoreboardEntries = new HashMap<>();
     private Objective objective;
+    private boolean livesEnabled;
 
     public LifeManager(JavaPlugin plugin) {
         this.plugin = plugin;
         FileConfiguration cfg = plugin.getConfig();
+        livesEnabled = cfg.getBoolean("life-system.enabled", true);
         for (String key : cfg.getConfigurationSection("life-system.lives") == null
                 ? Collections.<String>emptySet() : cfg.getConfigurationSection("life-system.lives").getKeys(false)) {
             try { lives.put(UUID.fromString(key), cfg.getInt("life-system.lives." + key, STARTING_LIVES)); }
@@ -59,7 +61,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         objective = board.getObjective("secrets_lives");
         if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "");
         objective.displayName(Component.empty());
-        objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        if (livesEnabled) objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        else board.clearSlot(DisplaySlot.BELOW_NAME);
         for (Team team : new ArrayList<>(board.getTeams())) {
             if (team.getPrefix() != null && team.getPrefix().contains("❤")) team.unregister();
         }
@@ -77,6 +80,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
      * entities are handled here without depending on a particular NPC plugin.
      */
     private void updateNonPlayerEntries() {
+        if (!livesEnabled) return;
         for (org.bukkit.World world : Bukkit.getWorlds()) {
             for (Player npc : world.getEntitiesByClass(Player.class)) {
                 if (Bukkit.getPlayer(npc.getUniqueId()) == null) {
@@ -126,6 +130,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     private void updateDisplay(Player player) {
+        if (!livesEnabled) return;
         String entry = player.getName();
         UUID id = player.getUniqueId();
         boolean newLivesEntry = lives.putIfAbsent(id, STARTING_LIVES) == null;
@@ -173,6 +178,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
 
     /** Consume one life for an artifact activation; Makers have infinite lives. */
     public boolean takeLife(Player player) {
+        if (!livesEnabled) return true;
         UUID id = player.getUniqueId();
         if (makers.contains(id)) return true;
         int current = getLives(id);
@@ -189,6 +195,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
+        if (!livesEnabled) return;
         Player player = event.getEntity();
         UUID id = player.getUniqueId();
         if (makers.contains(id)) {
@@ -252,6 +259,31 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 1 && (args[0].equalsIgnoreCase("off") || args[0].equalsIgnoreCase("on"))) {
+            if (!sender.hasPermission("secrets.lives.admin")) {
+                sender.sendMessage("§cYou do not have permission.");
+                return true;
+            }
+            boolean enable = args[0].equalsIgnoreCase("on");
+            if (livesEnabled == enable) {
+                sender.sendMessage(enable ? "§eThe lives system is already on." : "§eThe lives system is already off.");
+                return true;
+            }
+            livesEnabled = enable;
+            plugin.getConfig().set("life-system.enabled", livesEnabled);
+            plugin.saveConfig();
+            Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+            if (livesEnabled) {
+                objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+                Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
+                updateNonPlayerEntries();
+                sender.sendMessage("§aThe lives system is now on.");
+            } else {
+                board.clearSlot(DisplaySlot.BELOW_NAME);
+                sender.sendMessage("§cThe lives system is now off. Saved lives have been preserved.");
+            }
+            return true;
+        }
         if (args.length == 0) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Usage: /lives <player>"); return true; }
             UUID id = p.getUniqueId();
@@ -355,12 +387,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
             return true;
         }
-        sender.sendMessage("§e/lives [player] | /lives random [player] | /lives randomnpcs | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
+        sender.sendMessage("§e/lives on|off | /lives [player] | /lives random [player] | /lives randomnpcs | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return Arrays.asList("random", "randomnpcs", "set", "add", "remove", "maker", "unmaker");
+        if (args.length == 1) return Arrays.asList("on", "off", "random", "randomnpcs", "set", "add", "remove", "maker", "unmaker");
         if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         return Collections.emptyList();
     }
