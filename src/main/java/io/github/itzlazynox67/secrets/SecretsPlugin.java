@@ -1,6 +1,7 @@
 package io.github.itzlazynox67.secrets;
 
 import io.github.itzlazynox67.secrets.commands.ArtifactCommand;
+import io.github.itzlazynox67.secrets.commands.DeathSoundsCommand;
 import io.github.itzlazynox67.secrets.items.ArtifactRegistry;
 import io.github.itzlazynox67.secrets.items.BanHammerListener;
 import io.github.itzlazynox67.secrets.items.EnchantedTotemListener;
@@ -46,6 +47,12 @@ public final class SecretsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(lifeManager, this);
         PluginCommand livesCommand = getCommand("lives");
         if (livesCommand != null) { livesCommand.setExecutor(lifeManager); livesCommand.setTabCompleter(lifeManager); }
+        PluginCommand deathSoundsCommand = getCommand("deathsounds");
+        if (deathSoundsCommand != null) {
+            DeathSoundsCommand deathSoundsHandler = new DeathSoundsCommand(this);
+            deathSoundsCommand.setExecutor(deathSoundsHandler);
+            deathSoundsCommand.setTabCompleter(deathSoundsHandler);
+        }
         getServer().getPluginManager().registerEvents(new EnchantedTotemListener(this), this);
         getServer().getPluginManager().registerEvents(new BanHammerListener(this), this);
         this.artifactRegistry = new ArtifactRegistry(this);
