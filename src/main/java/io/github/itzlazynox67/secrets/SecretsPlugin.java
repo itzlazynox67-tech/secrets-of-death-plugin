@@ -25,6 +25,7 @@ public final class SecretsPlugin extends JavaPlugin {
     private ArtifactRegistry artifactRegistry;
     private ExplosionProtectionManager protectionManager;
     private ArtifactAbilityListener artifactAbilityListener;
+    private GodArmorAbilityListener godArmorAbilityListener;
     private SilenceAbilityListener silenceAbilityListener;
     private MidasAbilityListener midasAbilityListener;
     private SpeedDemonAbilityListener speedDemonAbilityListener;
@@ -43,7 +44,8 @@ public final class SecretsPlugin extends JavaPlugin {
         if (livesCommand != null) { livesCommand.setExecutor(lifeManager); livesCommand.setTabCompleter(lifeManager); }
         getServer().getPluginManager().registerEvents(new EnchantedTotemListener(this), this);
         this.artifactRegistry = new ArtifactRegistry(this);
-        getServer().getPluginManager().registerEvents(new GodArmorAbilityListener(this), this);
+        this.godArmorAbilityListener = new GodArmorAbilityListener(this);
+        getServer().getPluginManager().registerEvents(godArmorAbilityListener, this);
         this.protectionManager = new ExplosionProtectionManager(this);
         getServer().getPluginManager().registerEvents(protectionManager, this);
         getServer().getPluginManager().registerEvents(new ProtectionRevokeMenu(this), this);
@@ -98,6 +100,9 @@ public final class SecretsPlugin extends JavaPlugin {
         }
         if ("silence".equalsIgnoreCase(artifactId)) {
             return silenceAbilityListener != null && silenceAbilityListener.resetCooldowns(player, artifactId);
+        }
+        if (artifactId != null && artifactId.toLowerCase(java.util.Locale.ROOT).startsWith("god_")) {
+            return godArmorAbilityListener != null && godArmorAbilityListener.resetCooldowns(player);
         }
         return artifactAbilityListener != null && artifactAbilityListener.resetCooldowns(player, artifactId);
     }
