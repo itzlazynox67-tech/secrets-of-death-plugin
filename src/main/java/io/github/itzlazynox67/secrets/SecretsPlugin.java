@@ -2,6 +2,7 @@ package io.github.itzlazynox67.secrets;
 
 import io.github.itzlazynox67.secrets.commands.ArtifactCommand;
 import io.github.itzlazynox67.secrets.items.ArtifactRegistry;
+import io.github.itzlazynox67.secrets.items.GodArmorAbilityListener;
 import io.github.itzlazynox67.secrets.items.EnchantedTotemListener;
 import io.github.itzlazynox67.secrets.items.ArtifactAbilityListener;
 import io.github.itzlazynox67.secrets.items.SilenceAbilityListener;
@@ -42,6 +43,7 @@ public final class SecretsPlugin extends JavaPlugin {
         if (livesCommand != null) { livesCommand.setExecutor(lifeManager); livesCommand.setTabCompleter(lifeManager); }
         getServer().getPluginManager().registerEvents(new EnchantedTotemListener(this), this);
         this.artifactRegistry = new ArtifactRegistry(this);
+        getServer().getPluginManager().registerEvents(new GodArmorAbilityListener(this), this);
         this.protectionManager = new ExplosionProtectionManager(this);
         getServer().getPluginManager().registerEvents(protectionManager, this);
         getServer().getPluginManager().registerEvents(new ProtectionRevokeMenu(this), this);
