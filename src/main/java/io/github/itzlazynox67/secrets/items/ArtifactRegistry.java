@@ -133,9 +133,6 @@ public final class ArtifactRegistry {
             meta.setUnbreakable(true);
             if (meta instanceof org.bukkit.inventory.meta.LeatherArmorMeta leatherMeta) {
                 leatherMeta.setColor(org.bukkit.Color.fromRGB(29, 29, 29));
-                leatherMeta.setTrim(new org.bukkit.inventory.meta.trim.ArmorTrim(
-                        org.bukkit.inventory.meta.trim.TrimMaterial.REDSTONE,
-                        org.bukkit.inventory.meta.trim.TrimPattern.SILENCE));
             }
             switch (definition.id()) {
                 case "god_helmet" -> {
