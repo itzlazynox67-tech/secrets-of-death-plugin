@@ -42,6 +42,9 @@ public final class ArtifactAbilityListener implements Listener {
     private final Set<UUID> deathEmbraceLethalTargets = new HashSet<>();
     private final Map<UUID, Long> hellfireCooldowns = new HashMap<>();
     private final Map<UUID, Long> phoenixDashCooldowns = new HashMap<>();
+    private final Map<UUID, Long> deathEmbraceDashCooldowns = new HashMap<>();
+    private final Map<UUID, Long> deathEmbraceLastForwardPress = new HashMap<>();
+    private final Map<UUID, Boolean> deathEmbraceForwardHeld = new HashMap<>();
     private final Map<UUID, Long> lastForwardPress = new HashMap<>();
     private final Map<UUID, Boolean> forwardHeld = new HashMap<>();
     private final Map<UUID, Long> blastforgeStability = new HashMap<>();
@@ -328,12 +331,12 @@ public final class ArtifactAbilityListener implements Listener {
                 // this custom pulse pass the plugin's protected-player melee check.
                 // The datapack's damage command ignores armor, so apply the exact
                 // 40-point amount directly after clearing vanilla damage immunity.
-                for (Entity nearby : world.getNearbyEntities(center, 10.0, 10.0, 10.0)) {
+                for (Entity nearby : world.getNearbyEntities(center, 8.0, 8.0, 8.0)) {
                     if (!(nearby instanceof LivingEntity target)
                             || target.equals(attacker)
-                            || target.getLocation().distanceSquared(center) > 100.0) continue;
+                            || target.getLocation().distanceSquared(center) > 64.0) continue;
 
-                    // Death's Embrace deals 7 hearts to players regardless of armor.
+                    // Death's Embrace's radius pulse is reduced to 5 hearts regardless of armor.
                     // Temporarily remove player armor while Bukkit processes the hit, then
                     // restore it immediately. This keeps the normal damage pipeline (so
                     // Totems of Undying still work) without armor or Protection reducing it.
@@ -344,13 +347,13 @@ public final class ArtifactAbilityListener implements Listener {
                         try {
                             // Mark this damage call so a resulting death gets the custom message.
                             deathEmbraceLethalTargets.add(victim.getUniqueId());
-                            victim.damage(14.0, attacker);
+                            victim.damage(10.0, attacker);
                         } finally {
                             deathEmbraceLethalTargets.remove(victim.getUniqueId());
                             victim.getInventory().setArmorContents(savedArmor);
                         }
                     } else {
-                        target.damage(14.0, attacker);
+                        target.damage(10.0, attacker);
                     }
                 }
             } finally {
@@ -528,6 +531,34 @@ public final class ArtifactAbilityListener implements Listener {
     }
 
     @EventHandler
+    public void onDeathEmbraceDashInput(PlayerInputEvent event) {
+        Player player = event.getPlayer();
+        UUID playerId = player.getUniqueId();
+        boolean forward = event.getInput().isForward();
+        boolean wasForward = deathEmbraceForwardHeld.getOrDefault(playerId, false);
+        deathEmbraceForwardHeld.put(playerId, forward);
+        if (!forward || wasForward || !"deaths_embrace".equals(id(player.getInventory().getItemInMainHand()))) return;
+
+        long now = System.currentTimeMillis();
+        long previous = deathEmbraceLastForwardPress.getOrDefault(playerId, 0L);
+        if (now - previous > 300L) {
+            deathEmbraceLastForwardPress.put(playerId, now);
+            return;
+        }
+        deathEmbraceLastForwardPress.remove(playerId);
+        if (!ready(deathEmbraceDashCooldowns, player, 8000L)) return;
+        deathEmbraceDashCooldowns.put(playerId, now + 8000L);
+
+        Vector dash = player.getEyeLocation().getDirection().normalize().multiply(4.5);
+        player.setFallDistance(0);
+        player.setVelocity(dash);
+        Location trail = player.getLocation().add(0, 0.8, 0);
+        player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, trail, 22, 0.35, 0.35, 0.35, 0.025);
+        player.getWorld().spawnParticle(Particle.END_ROD, trail, 14, 0.3, 0.3, 0.3, 0.04);
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7f, 1.25f);
+    }
+
+    @EventHandler
     public void onBlastforgeKnockback(PlayerVelocityEvent event) {
         Long until = blastforgeStability.get(event.getPlayer().getUniqueId());
         if (until == null || System.currentTimeMillis() > until) return;
@@ -548,7 +579,12 @@ public final class ArtifactAbilityListener implements Listener {
     public boolean resetCooldowns(Player player, String artifactId) {
         UUID playerId = player.getUniqueId();
         switch (artifactId.toLowerCase(Locale.ROOT)) {
-            case "deaths_embrace" -> pulseCooldowns.remove(playerId);
+            case "deaths_embrace" -> {
+                pulseCooldowns.remove(playerId);
+                deathEmbraceDashCooldowns.remove(playerId);
+                deathEmbraceLastForwardPress.remove(playerId);
+                deathEmbraceForwardHeld.remove(playerId);
+            }
             case "deadlock" -> deadlockCooldowns.remove(playerId);
             case "hellfire" -> hellfireCooldowns.remove(playerId);
             case "phoenix_wings" -> {
