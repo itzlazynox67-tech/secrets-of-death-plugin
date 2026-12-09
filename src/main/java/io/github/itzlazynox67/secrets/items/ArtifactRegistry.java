@@ -52,6 +52,10 @@ public final class ArtifactRegistry {
         register("death_chestplate", "Death's Overlayer Chestplate", "modeling:death_overlayer_chestplate", "Collectible armor display item.");
         register("death_leggings", "Death's Overlayer Leggings", "modeling:death_overlayer_leggings", "Collectible armor display item.");
         register("death_boots", "Death's Overlayer Boots", "modeling:death_overlayer_boots", "Collectible armor display item.");
+        register("god_helmet", "God's Helmet", "minecraft:leather_helmet", "God Armor: water breathing and immunity to blindness, darkness, mining fatigue, and nausea.");
+        register("god_chestplate", "God's Chestplate", "minecraft:leather_chestplate", "God Armor: Resistance II, Strength II, Fire Resistance, Regeneration III, and two extra rows of hearts.");
+        register("god_leggings", "God's Leggings", "minecraft:leather_leggings", "God Armor: double-sneak to Heavenstep up to eight blocks.");
+        register("god_boots", "God's Boots", "minecraft:leather_boots", "God Armor: Divine Descent ground slam after falling six blocks.");
     }
 
     private void register(String id, String name, String model, String description) {
@@ -92,6 +96,10 @@ public final class ArtifactRegistry {
             case "death_chestplate" -> Material.NETHERITE_CHESTPLATE;
             case "death_leggings" -> Material.NETHERITE_LEGGINGS;
             case "death_boots" -> Material.NETHERITE_BOOTS;
+            case "god_helmet" -> Material.LEATHER_HELMET;
+            case "god_chestplate" -> Material.LEATHER_CHESTPLATE;
+            case "god_leggings" -> Material.LEATHER_LEGGINGS;
+            case "god_boots" -> Material.LEATHER_BOOTS;
             // Weapon-shaped collectibles are intentionally left unchanged here.
             default -> Material.PAPER;
         };
@@ -113,10 +121,63 @@ public final class ArtifactRegistry {
             case "champions_blade" -> "&b&lChampion's Blade";
             case "midas_blessing" -> "&e&lMidas Blessing";
             case "enchanted_totem" -> "&5&lImmortality";
+            case "god_helmet" -> "&f&lGod's Helmet";
+            case "god_chestplate" -> "&f&lGod's Chestplate";
+            case "god_leggings" -> "&f&lGod's Leggings";
+            case "god_boots" -> "&f&lGod's Boots";
             case "godswill" -> "&b&lGod's Will";
             case "cycletation" -> "&b&lCycletation";
             default -> "&c&o" + definition.displayName();
         };
+        if (definition.id().startsWith("god_")) {
+            meta.setUnbreakable(true);
+            if (meta instanceof org.bukkit.inventory.meta.ArmorMeta armorMeta) {
+                armorMeta.setColor(org.bukkit.Color.fromRGB(29, 29, 29));
+                armorMeta.setTrim(new org.bukkit.inventory.meta.trim.ArmorTrim(
+                        org.bukkit.inventory.meta.trim.TrimMaterial.REDSTONE,
+                        org.bukkit.inventory.meta.trim.TrimPattern.SILENCE));
+            }
+            switch (definition.id()) {
+                case "god_helmet" -> {
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.PROTECTION, 15, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.FIRE_PROTECTION, 4, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.THORNS, 3, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.AQUA_AFFINITY, 1, true);
+                }
+                case "god_chestplate" -> {
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.PROTECTION, 20, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.THORNS, 10, true);
+                    meta.addAttributeModifier(org.bukkit.attribute.Attribute.MAX_HEALTH,
+                            new org.bukkit.attribute.AttributeModifier(new NamespacedKey(plugin, "god_chestplate_extra_hearts"),
+                                    20.0, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER,
+                                    org.bukkit.inventory.EquipmentSlotGroup.CHEST));
+                }
+                case "god_leggings" -> {
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.PROTECTION, 15, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.FIRE_PROTECTION, 4, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.SWIFT_SNEAK, 3, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.THORNS, 3, true);
+                }
+                case "god_boots" -> {
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.PROTECTION, 15, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.FIRE_PROTECTION, 4, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.DEPTH_STRIDER, 3, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.FEATHER_FALLING, 10, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.SOUL_SPEED, 3, true);
+                    meta.addEnchant(org.bukkit.enchantments.Enchantment.THORNS, 3, true);
+                    meta.addAttributeModifier(org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
+                            new org.bukkit.attribute.AttributeModifier(new NamespacedKey(plugin, "god_boots_speed"),
+                                    0.05, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER,
+                                    org.bukkit.inventory.EquipmentSlotGroup.FEET));
+                }
+            }
+            meta.setLore(java.util.List.of(
+                    color("&8Standalone armor artifact"),
+                    color("&f&lA Gift from the Heavens"),
+                    color("&7" + definition.description()),
+                    color("&8ID: " + definition.id())
+            ));
+        }
         if (definition.id().equals("tarnish_sword")) {
             meta.addEnchant(org.bukkit.enchantments.Enchantment.SHARPNESS, 5, true);
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 3, true);
