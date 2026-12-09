@@ -43,8 +43,6 @@ public final class ArtifactAbilityListener implements Listener {
     private final Map<UUID, Long> hellfireCooldowns = new HashMap<>();
     private final Map<UUID, Long> phoenixDashCooldowns = new HashMap<>();
     private final Map<UUID, Long> deathEmbraceDashCooldowns = new HashMap<>();
-    private final Map<UUID, Long> deathEmbraceLastForwardPress = new HashMap<>();
-    private final Map<UUID, Boolean> deathEmbraceForwardHeld = new HashMap<>();
     private final Map<UUID, Long> lastForwardPress = new HashMap<>();
     private final Map<UUID, Boolean> forwardHeld = new HashMap<>();
     private final Map<UUID, Long> blastforgeStability = new HashMap<>();
@@ -443,8 +441,20 @@ public final class ArtifactAbilityListener implements Listener {
 
         switch (itemId) {
             case "deaths_embrace" -> {
-                if (!player.isSneaking()) return;
                 event.setCancelled(true);
+                if (!player.isSneaking()) {
+                    long now = System.currentTimeMillis();
+                    if (!ready(deathEmbraceDashCooldowns, player, 8000L)) return;
+                    deathEmbraceDashCooldowns.put(player.getUniqueId(), now + 8000L);
+                    Vector dash = player.getEyeLocation().getDirection().normalize().multiply(4.5);
+                    player.setFallDistance(0);
+                    player.setVelocity(dash);
+                    Location trail = player.getLocation().add(0, 0.8, 0);
+                    player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, trail, 22, 0.35, 0.35, 0.35, 0.025);
+                    player.getWorld().spawnParticle(Particle.END_ROD, trail, 14, 0.3, 0.3, 0.3, 0.04);
+                    player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7f, 1.25f);
+                    return;
+                }
                 ItemStack weapon = event.getItem();
                 ItemMeta meta = weapon.getItemMeta();
                 String currentMode = meta.getPersistentDataContainer().get(deathsEmbraceModeKey, PersistentDataType.STRING);
@@ -531,34 +541,6 @@ public final class ArtifactAbilityListener implements Listener {
     }
 
     @EventHandler
-    public void onDeathEmbraceDashInput(PlayerInputEvent event) {
-        Player player = event.getPlayer();
-        UUID playerId = player.getUniqueId();
-        boolean forward = event.getInput().isForward();
-        boolean wasForward = deathEmbraceForwardHeld.getOrDefault(playerId, false);
-        deathEmbraceForwardHeld.put(playerId, forward);
-        if (!forward || wasForward || !"deaths_embrace".equals(id(player.getInventory().getItemInMainHand()))) return;
-
-        long now = System.currentTimeMillis();
-        long previous = deathEmbraceLastForwardPress.getOrDefault(playerId, 0L);
-        if (now - previous > 300L) {
-            deathEmbraceLastForwardPress.put(playerId, now);
-            return;
-        }
-        deathEmbraceLastForwardPress.remove(playerId);
-        if (!ready(deathEmbraceDashCooldowns, player, 8000L)) return;
-        deathEmbraceDashCooldowns.put(playerId, now + 8000L);
-
-        Vector dash = player.getEyeLocation().getDirection().normalize().multiply(4.5);
-        player.setFallDistance(0);
-        player.setVelocity(dash);
-        Location trail = player.getLocation().add(0, 0.8, 0);
-        player.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, trail, 22, 0.35, 0.35, 0.35, 0.025);
-        player.getWorld().spawnParticle(Particle.END_ROD, trail, 14, 0.3, 0.3, 0.3, 0.04);
-        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7f, 1.25f);
-    }
-
-    @EventHandler
     public void onBlastforgeKnockback(PlayerVelocityEvent event) {
         Long until = blastforgeStability.get(event.getPlayer().getUniqueId());
         if (until == null || System.currentTimeMillis() > until) return;
@@ -582,8 +564,6 @@ public final class ArtifactAbilityListener implements Listener {
             case "deaths_embrace" -> {
                 pulseCooldowns.remove(playerId);
                 deathEmbraceDashCooldowns.remove(playerId);
-                deathEmbraceLastForwardPress.remove(playerId);
-                deathEmbraceForwardHeld.remove(playerId);
             }
             case "deadlock" -> deadlockCooldowns.remove(playerId);
             case "hellfire" -> hellfireCooldowns.remove(playerId);
