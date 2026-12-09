@@ -331,12 +331,12 @@ public final class ArtifactAbilityListener implements Listener {
                 // this custom pulse pass the plugin's protected-player melee check.
                 // The datapack's damage command ignores armor, so apply the exact
                 // 40-point amount directly after clearing vanilla damage immunity.
-                for (Entity nearby : world.getNearbyEntities(center, 8.0, 8.0, 8.0)) {
+                for (Entity nearby : world.getNearbyEntities(center, 10.0, 10.0, 10.0)) {
                     if (!(nearby instanceof LivingEntity target)
                             || target.equals(attacker)
-                            || target.getLocation().distanceSquared(center) > 64.0) continue;
+                            || target.getLocation().distanceSquared(center) > 100.0) continue;
 
-                    // Death's Embrace's radius pulse is reduced to 5 hearts regardless of armor.
+                    // Death's Embrace's 10-block radius pulse is reduced to 5 hearts regardless of armor.
                     // Temporarily remove player armor while Bukkit processes the hit, then
                     // restore it immediately. This keeps the normal damage pipeline (so
                     // Totems of Undying still work) without armor or Protection reducing it.
