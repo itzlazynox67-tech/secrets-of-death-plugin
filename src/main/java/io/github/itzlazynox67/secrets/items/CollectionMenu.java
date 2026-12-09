@@ -46,6 +46,10 @@ public final class CollectionMenu implements Listener, CommandExecutor {
         menu.setItem(6, entry(plugin.getArtifactRegistry().createItem("enchanted_totem"), "Immortality", "An enchanted Totem of Undying that returns after activation when held in the offhand."));
         menu.setItem(8, entry(plugin.getArtifactRegistry().createItem("champions_blade"), "Champion's Blade", "Recruit the Cause, manage hierarchy, and deliver justice."));
         menu.setItem(2, entry(plugin.getArtifactRegistry().createItem("tarnish_sword"), "Tarnish Sword", "Trial mobs, combo lightning, and storm-powered abilities."));
+        menu.setItem(10, entry(plugin.getArtifactRegistry().createItem("god_helmet"), "God's Helmet", "Water breathing and immunity to blindness, darkness, mining fatigue, and nausea."));
+        menu.setItem(12, entry(plugin.getArtifactRegistry().createItem("god_chestplate"), "God's Chestplate", "Resistance II, Strength II, Fire Resistance, Regeneration III, and two extra rows of hearts."));
+        menu.setItem(14, entry(plugin.getArtifactRegistry().createItem("god_leggings"), "God's Leggings", "Double-sneak to Heavenstep up to eight blocks."));
+        menu.setItem(16, entry(plugin.getArtifactRegistry().createItem("god_boots"), "God's Boots", "Divine Descent ground slam after falling six blocks."));
         player.openInventory(menu);
     }
 
