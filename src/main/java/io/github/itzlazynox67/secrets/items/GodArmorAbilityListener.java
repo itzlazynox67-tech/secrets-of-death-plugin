@@ -125,11 +125,11 @@ public final class GodArmorAbilityListener implements Listener {
                 || event.getCause() != EntityDamageEvent.DamageCause.FALL
                 || !"god_boots".equals(id(player.getInventory().getBoots()))
                 || player.getFallDistance() < 6.0f) return;
-        event.setCancelled(true);
-        player.setFallDistance(0);
         UUID uuid = player.getUniqueId();
         long now = System.currentTimeMillis();
         if (now < bootsCooldown.getOrDefault(uuid, 0L)) return;
+        event.setCancelled(true);
+        player.setFallDistance(0);
         bootsCooldown.put(uuid, now + 12000L);
 
         Location center = player.getLocation();
