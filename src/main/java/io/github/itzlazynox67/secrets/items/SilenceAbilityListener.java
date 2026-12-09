@@ -117,7 +117,9 @@ public final class SilenceAbilityListener implements Listener {
 
     public boolean resetCooldowns(Player player, String artifactId) {
         if (!"silence".equalsIgnoreCase(artifactId)) return false;
-        cooldowns.remove(player.getUniqueId());
+        UUID id = player.getUniqueId();
+        cooldowns.remove(id);
+        rampageCooldownEnds.remove(id);
         return true;
     }
 

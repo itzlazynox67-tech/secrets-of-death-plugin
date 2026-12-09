@@ -8,11 +8,21 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -31,8 +41,28 @@ public final class ShadowHarvesterAbilityListener implements Listener {
     private static final double THROW_RANGE = 32.0;
     private static final double THROW_STEP = 1.35;
     private static final double THROW_HITBOX = 1.25;
+    private static final int SHADOW_ARMY_COUNT = 10;
+    private static final long SHADOW_ARMY_COOLDOWN_MS = 180_000L;
+    private static final long ETERNAL_HARVEST_COOLDOWN_MS = 240_000L;
+    private static final int ABYSSAL_RUPTURE_HITS = 3;
+    private static final long ABYSSAL_RUPTURE_COOLDOWN_MS = 12_000L;
     private final SecretsPlugin plugin;
     private final Map<UUID, ThrownWeapon> thrownWeapons = new HashMap<>();
+    private final Map<UUID, Long> shadowArmyCooldowns = new HashMap<>();
+    private final Map<UUID, Long> eternalHarvestCooldowns = new HashMap<>();
+    private final Map<UUID, Integer> abyssalRuptureHits = new HashMap<>();
+    private final Map<UUID, Long> abyssalRuptureCooldowns = new HashMap<>();
+    private final Map<UUID, java.util.List<UUID>> activeClones = new HashMap<>();
+    private final Map<UUID, Long> eternalHarvestActiveUntil = new HashMap<>();
+    private final java.util.Set<UUID> shadowWaveGuard = new java.util.HashSet<>();
+
+    public boolean resetCooldowns(Player player) {
+        UUID id = player.getUniqueId();
+        shadowArmyCooldowns.remove(id);
+        eternalHarvestCooldowns.remove(id);
+        abyssalRuptureCooldowns.remove(id);
+        return true;
+    }
 
     public ShadowHarvesterAbilityListener(SecretsPlugin plugin) {
         this.plugin = plugin;
@@ -42,14 +72,317 @@ public final class ShadowHarvesterAbilityListener implements Listener {
     @EventHandler
     public void onUse(PlayerInteractEvent event) {
         if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
-        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         ItemStack held = event.getItem();
         if (!isShadowHarvester(held)) return;
+        Player player = event.getPlayer();
+
+        if (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK) {
+            return;
+        }
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
 
         event.setCancelled(true);
-        Player player = event.getPlayer();
         if (player.isSneaking()) teleportToLook(player);
         else throwWeapon(player, held);
+    }
+
+    @EventHandler
+    public void onEternalHarvestKey(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isSneaking() || !isShadowHarvester(player.getInventory().getItemInMainHand())) return;
+        event.setCancelled(true);
+        activateEternalHarvest(player);
+    }
+
+    private void summonShadowArmy(Player owner) {
+        UUID ownerId = owner.getUniqueId();
+        long now = System.currentTimeMillis();
+        long readyAt = shadowArmyCooldowns.getOrDefault(ownerId, 0L);
+        if (now < readyAt) {
+            owner.sendMessage(ChatColor.DARK_PURPLE + "Shadow Army is recharging for "
+                    + Math.max(1, (readyAt - now + 999) / 1000) + "s.");
+            return;
+        }
+        if (activeClones.containsKey(ownerId) && !activeClones.get(ownerId).isEmpty()) {
+            owner.sendMessage(ChatColor.DARK_PURPLE + "Your Shadow Army is already active.");
+            return;
+        }
+
+        shadowArmyCooldowns.put(ownerId, now + SHADOW_ARMY_COOLDOWN_MS);
+        java.util.List<UUID> cloneIds = new java.util.ArrayList<>();
+        activeClones.put(ownerId, cloneIds);
+        ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta skullMeta = (SkullMeta) skull.getItemMeta();
+        if (skullMeta != null) {
+            skullMeta.setOwningPlayer(owner);
+            skull.setItemMeta(skullMeta);
+        }
+
+        for (int i = 0; i < SHADOW_ARMY_COUNT; i++) {
+            double angle = (Math.PI * 2.0 * i) / SHADOW_ARMY_COUNT;
+            Location spawn = owner.getLocation().clone().add(Math.cos(angle) * 2.2, 0,
+                    Math.sin(angle) * 2.2);
+            Zombie clone = owner.getWorld().spawn(spawn, Zombie.class, zombie -> {
+                zombie.setAdult();
+                zombie.setCustomName(ChatColor.DARK_PURPLE + "Shadow Clone");
+                zombie.setCustomNameVisible(false);
+                zombie.setPersistent(false);
+                zombie.setRemoveWhenFarAway(false);
+                zombie.setCanPickupItems(false);
+                zombie.setShouldBurnInDay(false);
+                zombie.setSilent(true);
+                zombie.setTarget(findNearestEnemy(owner, zombie.getLocation(), 28.0));
+                if (zombie.getAttribute(Attribute.MAX_HEALTH) != null) {
+                    zombie.getAttribute(Attribute.MAX_HEALTH).setBaseValue(30.0);
+                    zombie.setHealth(30.0);
+                }
+                if (zombie.getAttribute(Attribute.ATTACK_DAMAGE) != null) {
+                    zombie.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(8.0);
+                }
+                EntityEquipment equipment = zombie.getEquipment();
+                if (equipment != null) {
+                    equipment.setHelmet(skull.clone());
+                    ItemStack[] armor = owner.getInventory().getArmorContents();
+                    equipment.setBoots(armor[0] == null ? null : armor[0].clone());
+                    equipment.setLeggings(armor[1] == null ? null : armor[1].clone());
+                    equipment.setChestplate(armor[2] == null ? null : armor[2].clone());
+                    ItemStack weapon = owner.getInventory().getItemInMainHand();
+                    equipment.setItemInMainHand(weapon.clone());
+                    equipment.setHelmetDropChance(0.0f);
+                    equipment.setChestplateDropChance(0.0f);
+                    equipment.setLeggingsDropChance(0.0f);
+                    equipment.setBootsDropChance(0.0f);
+                    equipment.setItemInMainHandDropChance(0.0f);
+                }
+            });
+            cloneIds.add(clone.getUniqueId());
+            spawnCloneBurst(spawn);
+        }
+
+        owner.sendMessage(ChatColor.DARK_PURPLE + "Shadow Army summoned: 10 clones are hunting your enemies.");
+        owner.playSound(owner.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.8f, 0.65f);
+
+        new BukkitRunnable() {
+            private int ticks;
+            @Override public void run() {
+                Player holder = Bukkit.getPlayer(ownerId);
+                java.util.List<UUID> ids = activeClones.get(ownerId);
+                if (holder == null || !holder.isOnline() || ids == null || ticks++ >= 300) {
+                    removeClones(ownerId);
+                    if (holder != null && holder.isOnline()) {
+                        holder.sendMessage(ChatColor.DARK_PURPLE + "Shadow Army has faded.");
+                    }
+                    cancel();
+                    return;
+                }
+                for (UUID cloneId : new java.util.ArrayList<>(ids)) {
+                    org.bukkit.entity.Entity entity = Bukkit.getEntity(cloneId);
+                    if (!(entity instanceof Zombie zombie) || !zombie.isValid() || zombie.isDead()) {
+                        ids.remove(cloneId);
+                        continue;
+                    }
+                    Player target = findNearestEnemy(holder, zombie.getLocation(), 28.0);
+                    if (target != null) zombie.setTarget(target);
+                    else zombie.setTarget(null);
+                    if (isEternalHarvestActive(ownerId)) {
+                        zombie.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION,
+                                zombie.getLocation().add(0, 1.65, 0), 5, 0.25, 0.2, 0.25, 0,
+                                new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.0f));
+                    }
+                }
+                if (ids.isEmpty()) {
+                    activeClones.remove(ownerId);
+                    cancel();
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 5L);
+    }
+
+    private UUID findCloneOwner(UUID cloneId) {
+        for (Map.Entry<UUID, java.util.List<UUID>> entry : activeClones.entrySet()) {
+            if (entry.getValue().contains(cloneId)) return entry.getKey();
+        }
+        return null;
+    }
+
+    private Player findNearestEnemy(Player owner, Location from, double range) {
+        Player nearest = null;
+        double nearestDistance = range * range;
+        for (Player candidate : from.getWorld().getPlayers()) {
+            if (candidate.getUniqueId().equals(owner.getUniqueId()) || candidate.isDead()
+                    || !candidate.isOnline() || isSameScoreboardTeam(owner, candidate)) continue;
+            double distance = candidate.getLocation().distanceSquared(from);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
+        return nearest;
+    }
+
+    private boolean isSameScoreboardTeam(Player first, Player second) {
+        if (first.getUniqueId().equals(second.getUniqueId())) return true;
+        org.bukkit.scoreboard.Team firstTeam = first.getScoreboard().getEntryTeam(first.getName());
+        org.bukkit.scoreboard.Team secondTeam = second.getScoreboard().getEntryTeam(second.getName());
+        return firstTeam != null && firstTeam.equals(secondTeam);
+    }
+
+    private void spawnCloneBurst(Location location) {
+        location.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, location.clone().add(0, 1, 0),
+                36, 0.45, 0.8, 0.45, 0.02,
+                new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.0f));
+        location.getWorld().spawnParticle(Particle.SMOKE, location, 18, 0.35, 0.25, 0.35, 0.03);
+    }
+
+    private void removeClones(UUID ownerId) {
+        java.util.List<UUID> ids = activeClones.remove(ownerId);
+        if (ids == null) return;
+        for (UUID id : ids) {
+            org.bukkit.entity.Entity entity = Bukkit.getEntity(id);
+            if (entity != null && entity.isValid()) entity.remove();
+        }
+    }
+
+    private void activateEternalHarvest(Player player) {
+        UUID id = player.getUniqueId();
+        long now = System.currentTimeMillis();
+        long readyAt = eternalHarvestCooldowns.getOrDefault(id, 0L);
+        if (now < readyAt) {
+            player.sendMessage(ChatColor.DARK_PURPLE + "Eternal Harvest is recharging for "
+                    + Math.max(1, (readyAt - now + 999) / 1000) + "s.");
+            return;
+        }
+        eternalHarvestCooldowns.put(id, now + ETERNAL_HARVEST_COOLDOWN_MS);
+        eternalHarvestActiveUntil.put(id, now + 10_000L);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 200, 2, true, false, true));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 200, 1, true, false, true));
+        player.sendMessage(ChatColor.DARK_PURPLE + "ETERNAL HARVEST ACTIVATED!");
+        player.playSound(player.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 1.0f, 0.7f);
+        new BukkitRunnable() {
+            @Override public void run() {
+                eternalHarvestActiveUntil.remove(id);
+                Player holder = Bukkit.getPlayer(id);
+                if (holder != null && holder.isOnline()) {
+                    holder.sendMessage(ChatColor.DARK_PURPLE + "Eternal Harvest has ended.");
+                }
+            }
+        }.runTaskLater(plugin, 200L);
+    }
+
+    private boolean isEternalHarvestActive(UUID id) {
+        return eternalHarvestActiveUntil.getOrDefault(id, 0L) > System.currentTimeMillis();
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onAbyssalRuptureHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker)
+                || !(event.getEntity() instanceof Player struck)
+                || !isShadowHarvester(attacker.getInventory().getItemInMainHand())
+                || isSameScoreboardTeam(attacker, struck)) return;
+
+        UUID id = attacker.getUniqueId();
+        int hits = abyssalRuptureHits.merge(id, 1, Integer::sum);
+        if (hits < ABYSSAL_RUPTURE_HITS) return;
+
+        long now = System.currentTimeMillis();
+        long readyAt = abyssalRuptureCooldowns.getOrDefault(id, 0L);
+        if (now < readyAt) {
+            abyssalRuptureHits.put(id, ABYSSAL_RUPTURE_HITS);
+            return;
+        }
+
+        abyssalRuptureHits.remove(id);
+        abyssalRuptureCooldowns.put(id, now + ABYSSAL_RUPTURE_COOLDOWN_MS);
+        Location center = struck.getLocation().clone().add(0, 1, 0);
+        World world = struck.getWorld();
+        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.1f, 0.75f);
+        world.playSound(center, Sound.ENTITY_WITHER_SHOOT, 0.9f, 0.65f);
+
+        for (int ring = 1; ring <= 3; ring++) {
+            double radius = ring * 2.2;
+            for (int point = 0; point < 32; point++) {
+                double angle = (Math.PI * 2.0 * point) / 32.0;
+                Location particle = center.clone().add(Math.cos(angle) * radius, 0,
+                        Math.sin(angle) * radius);
+                world.spawnParticle(Particle.DUST_COLOR_TRANSITION, particle, 2,
+                        0.08, 0.12, 0.08, 0,
+                        new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.25f));
+            }
+        }
+        world.spawnParticle(Particle.SMOKE, center, 45, 3.5, 1.0, 3.5, 0.04);
+
+        for (Player nearby : world.getPlayers()) {
+            if (nearby.equals(attacker) || isSameScoreboardTeam(attacker, nearby)
+                    || nearby.getLocation().distanceSquared(center) > 49.0) continue;
+            nearby.damage(12.0, attacker);
+            nearby.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0, true, false, true));
+        }
+        attacker.sendMessage(ChatColor.DARK_PURPLE + "ABYSSAL RUPTURE!");
+    }
+
+    @EventHandler
+    public void onEternalHarvestHit(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Zombie clone && event.getEntity() instanceof Player cloneVictim) {
+            UUID cloneOwnerId = findCloneOwner(clone.getUniqueId());
+            Player cloneOwner = cloneOwnerId == null ? null : Bukkit.getPlayer(cloneOwnerId);
+            if (cloneOwner != null && isEternalHarvestActive(cloneOwnerId)
+                    && !isSameScoreboardTeam(cloneOwner, cloneVictim)) {
+                Location hit = cloneVictim.getLocation();
+                hit.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, hit, 12,
+                        0.45, 0.5, 0.45, 0.02,
+                        new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 0.9f));
+                UUID ownerId = cloneOwner.getUniqueId();
+                if (shadowWaveGuard.add(ownerId)) {
+                    for (Player nearby : hit.getWorld().getPlayers()) {
+                        if (nearby.equals(cloneVictim) || nearby.equals(cloneOwner)
+                                || isSameScoreboardTeam(cloneOwner, nearby)
+                                || nearby.getLocation().distanceSquared(hit) > 6.25) continue;
+                        nearby.damage(1.0, cloneOwner);
+                    }
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> shadowWaveGuard.remove(ownerId), 1L);
+                }
+            }
+            return;
+        }
+        if (!(event.getDamager() instanceof Player attacker)
+                || !(event.getEntity() instanceof Player victim)
+                || !isShadowHarvester(attacker.getInventory().getItemInMainHand())
+                || !isEternalHarvestActive(attacker.getUniqueId())
+                || isSameScoreboardTeam(attacker, victim)) return;
+
+        UUID attackerId = attacker.getUniqueId();
+        if (!shadowWaveGuard.add(attackerId)) return;
+        attacker.setHealth(Math.min(attacker.getAttribute(Attribute.MAX_HEALTH).getValue(),
+                attacker.getHealth() + 2.0));
+        Location center = victim.getLocation();
+        center.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, center, 28,
+                1.0, 0.8, 1.0, 0.05,
+                new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.0f));
+        center.getWorld().playSound(center, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 0.55f);
+        for (Player nearby : center.getWorld().getPlayers()) {
+            if (nearby.equals(victim) || nearby.equals(attacker) || isSameScoreboardTeam(attacker, nearby)
+                    || nearby.getLocation().distanceSquared(center) > 16.0) continue;
+            nearby.damage(2.0, attacker);
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> shadowWaveGuard.remove(attackerId), 1L);
+    }
+
+    @EventHandler
+    public void onEternalHarvestKill(PlayerDeathEvent event) {
+        Player victim = event.getEntity();
+        Player killer = victim.getKiller();
+        if (killer == null || !isEternalHarvestActive(killer.getUniqueId())
+                || !isShadowHarvester(killer.getInventory().getItemInMainHand())) return;
+        Location center = victim.getLocation();
+        center.getWorld().playSound(center, Sound.ENTITY_WITHER_DEATH, 0.8f, 0.75f);
+        center.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, center, 90,
+                1.3, 1.0, 1.3, 0.08,
+                new Particle.DustTransition(Color.fromRGB(145, 35, 255), Color.BLACK, 1.2f));
+        for (Player nearby : center.getWorld().getPlayers()) {
+            if (nearby.equals(killer) || isSameScoreboardTeam(killer, nearby)
+                    || nearby.getLocation().distanceSquared(center) > 36.0) continue;
+            nearby.damage(6.0, killer);
+        }
     }
 
     private boolean isShadowHarvester(ItemStack item) {
@@ -234,7 +567,7 @@ public final class ShadowHarvesterAbilityListener implements Listener {
                     target.getWorld().playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1.0f, 0.8f);
                     target.getWorld().playSound(target.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.75f, 1.35f);
                     // The pull hit deals a small bonus hit of damage (one heart).
-                    target.damage(2.0, owner);
+                    target.damage(8.0, owner); // Four hearts on a direct Shadow Harvester throw hit.
                     // The hit player is tethered to the mace while it flies back to the holder.
                     startReturn(id, target);
                     cancel();
@@ -438,6 +771,8 @@ public final class ShadowHarvesterAbilityListener implements Listener {
     @EventHandler
     public void onHolderQuit(PlayerQuitEvent event) {
         UUID ownerId = event.getPlayer().getUniqueId();
+        removeClones(ownerId);
+        eternalHarvestActiveUntil.remove(ownerId);
         for (Map.Entry<UUID, ThrownWeapon> entry : new HashMap<>(thrownWeapons).entrySet()) {
             if (entry.getValue().ownerId.equals(ownerId)) finishThrow(entry.getKey());
         }

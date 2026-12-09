@@ -95,13 +95,18 @@ public final class ArtifactAbilityListener implements Listener {
     }
 
     private boolean hasArtifact(Player player) {
+        // Ban Hammer is a combat utility and must never activate the generic
+        // artifact passive-effect package.
         for (ItemStack item : player.getInventory().getContents()) {
-            if (id(item) != null) return true;
+            String artifactId = id(item);
+            if (artifactId != null && !artifactId.equals("ban_hammer")) return true;
         }
         for (ItemStack armor : player.getInventory().getArmorContents()) {
-            if (id(armor) != null) return true;
+            String artifactId = id(armor);
+            if (artifactId != null && !artifactId.equals("ban_hammer")) return true;
         }
-        return id(player.getInventory().getItemInOffHand()) != null;
+        String offhandId = id(player.getInventory().getItemInOffHand());
+        return offhandId != null && !offhandId.equals("ban_hammer");
     }
 
     private boolean hasItemAnywhere(Player player, String artifactId) {
@@ -268,9 +273,12 @@ public final class ArtifactAbilityListener implements Listener {
         if (killedByDeathEmbrace) {
             event.setDeathMessage(ChatColor.DARK_RED + victim.getName()
                     + "'s soul was claimed by Death.");
-            playDeathEmbraceDeathSound(victim.getLocation());
-        } else if (plugin.getLifeManager() == null
-                || plugin.getLifeManager().getLives(victim.getUniqueId()) > 0) {
+            if (plugin.getConfig().getBoolean("death-sounds.enabled", true)) {
+                playDeathEmbraceDeathSound(victim.getLocation());
+            }
+        } else if ((plugin.getLifeManager() == null
+                || plugin.getLifeManager().getLives(victim.getUniqueId()) > 0)
+                && plugin.getConfig().getBoolean("death-sounds.enabled", true)) {
             playPlayerDeathSound(victim.getLocation());
         }
     }
