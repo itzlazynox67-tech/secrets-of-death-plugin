@@ -27,10 +27,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private final Set<UUID> makers = new HashSet<>();
     private final Map<UUID, Location> makerRespawns = new HashMap<>();
     private Objective objective;
+    private boolean livesEnabled;
 
     public LifeManager(JavaPlugin plugin) {
         this.plugin = plugin;
         FileConfiguration cfg = plugin.getConfig();
+        livesEnabled = cfg.getBoolean("life-system.enabled", true);
         for (String key : cfg.getConfigurationSection("life-system.lives") == null
                 ? Collections.<String>emptySet() : cfg.getConfigurationSection("life-system.lives").getKeys(false)) {
             try { lives.put(UUID.fromString(key), cfg.getInt("life-system.lives." + key, STARTING_LIVES)); }
@@ -48,7 +50,8 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         objective = board.getObjective("secrets_lives");
         if (objective == null) objective = board.registerNewObjective("secrets_lives", "dummy", "");
         objective.displayName(Component.empty());
-        objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        if (livesEnabled) objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        else board.clearSlot(DisplaySlot.BELOW_NAME);
         for (Team team : new ArrayList<>(board.getTeams())) {
             if (team.getPrefix() != null && team.getPrefix().contains("❤")) team.unregister();
         }
@@ -62,6 +65,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     private void updateDisplay(Player player) {
+        if (!livesEnabled) return;
         String entry = player.getName();
         UUID id = player.getUniqueId();
         Score score = objective.getScore(entry);
@@ -96,11 +100,27 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         plugin.saveConfig();
     }
 
+    public boolean setLivesEnabled(boolean enabled) {
+        if (livesEnabled == enabled) return false;
+        livesEnabled = enabled;
+        plugin.getConfig().set("life-system.enabled", enabled);
+        plugin.saveConfig();
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        if (enabled) {
+            objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+            Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
+        } else {
+            board.clearSlot(DisplaySlot.BELOW_NAME);
+        }
+        return true;
+    }
+
     public int getLives(UUID id) { return lives.getOrDefault(id, STARTING_LIVES); }
     public boolean isMaker(UUID id) { return makers.contains(id); }
 
     /** Consume one life for an artifact activation; Makers have infinite lives. */
     public boolean takeLife(Player player) {
+        if (!livesEnabled) return true;
         UUID id = player.getUniqueId();
         if (makers.contains(id)) return true;
         int current = getLives(id);
@@ -117,6 +137,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
+        if (!livesEnabled) return;
         Player player = event.getEntity();
         UUID id = player.getUniqueId();
         if (makers.contains(id)) {
