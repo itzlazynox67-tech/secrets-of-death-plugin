@@ -173,6 +173,22 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         plugin.saveConfig();
     }
 
+    public boolean setLivesEnabled(boolean enabled) {
+        if (livesEnabled == enabled) return false;
+        livesEnabled = enabled;
+        plugin.getConfig().set("life-system.enabled", livesEnabled);
+        plugin.saveConfig();
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        if (livesEnabled) {
+            objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+            Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
+            updateNonPlayerEntries();
+        } else {
+            board.clearSlot(DisplaySlot.BELOW_NAME);
+        }
+        return true;
+    }
+
     public int getLives(UUID id) { return lives.getOrDefault(id, STARTING_LIVES); }
     public boolean isMaker(UUID id) { return makers.contains(id); }
 
@@ -265,23 +281,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
                 return true;
             }
             boolean enable = args[0].equalsIgnoreCase("on");
-            if (livesEnabled == enable) {
+            if (!setLivesEnabled(enable)) {
                 sender.sendMessage(enable ? "§eThe lives system is already on." : "§eThe lives system is already off.");
                 return true;
             }
-            livesEnabled = enable;
-            plugin.getConfig().set("life-system.enabled", livesEnabled);
-            plugin.saveConfig();
-            Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
-            if (livesEnabled) {
-                objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
-                Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
-                updateNonPlayerEntries();
-                sender.sendMessage("§aThe lives system is now on.");
-            } else {
-                board.clearSlot(DisplaySlot.BELOW_NAME);
-                sender.sendMessage("§cThe lives system is now off. Saved lives have been preserved.");
-            }
+            sender.sendMessage(enable ? "§aThe lives system is now on."
+                    : "§cThe lives system is now off. Saved lives have been preserved.");
             return true;
         }
         if (args.length == 0) {
