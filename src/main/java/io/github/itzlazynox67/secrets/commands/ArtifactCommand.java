@@ -71,9 +71,25 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "resetcooldowns", "resetcooldown" -> resetCooldowns(sender, args);
             case "menu" -> openArtifacts(sender);
             case "items" -> openItems(sender);
+            case "lives" -> toggleLives(sender, args);
             default -> sendHelp(sender, label);
         }
         return true;
+    }
+
+    private void toggleLives(CommandSender sender, String[] args) {
+        if (args.length != 2 || !(args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off"))) {
+            sender.sendMessage(msg("&cUsage: /artifacts lives <on|off>"));
+            return;
+        }
+        boolean enabled = args[1].equalsIgnoreCase("on");
+        boolean changed = plugin.getLifeManager().setLivesEnabled(enabled);
+        if (!changed) {
+            sender.sendMessage(msg(enabled ? "&eThe lives system is already on." : "&eThe lives system is already off."));
+            return;
+        }
+        sender.sendMessage(msg(enabled ? "&aThe lives system is now on."
+                : "&cThe lives system is now off. Saved lives have been preserved."));
     }
 
     private void listItems(CommandSender sender) {
@@ -501,10 +517,11 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                                                  @NotNull String alias, @NotNull String[] args) {
         if (!sender.isOp()) return List.of();
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(List.of("help", "version", "list", "info", "book", "coords", "protection", "revoke", "midasrevoke", "midasprotection", "menu", "items", "resetcooldowns", "resetcooldown"));
+            List<String> options = new ArrayList<>(List.of("help", "version", "list", "info", "book", "coords", "protection", "revoke", "midasrevoke", "midasprotection", "menu", "items", "resetcooldowns", "resetcooldown", "lives"));
             if (sender.hasPermission("secrets.admin")) options.addAll(List.of("give", "giveall", "reload"));
             return filter(options, args[0]);
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("lives")) return filter(List.of("on", "off"), args[1]);
         if (args.length == 2 && (args[0].equalsIgnoreCase("resetcooldowns") || args[0].equalsIgnoreCase("resetcooldown"))) {
             return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
