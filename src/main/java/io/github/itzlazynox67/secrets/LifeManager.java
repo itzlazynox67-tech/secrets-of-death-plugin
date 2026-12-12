@@ -121,9 +121,11 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         plugin.saveConfig();
     }
 
-    // Same NPC marker strategy used by ListSMPEm: NPC metadata plus a living entity.
+    // Include Bukkit-backed player NPCs/bots even when their plugin does not set NPC metadata.
+    // Real connected players are excluded; packet-only NPCs are not Bukkit entities and cannot be enumerated here.
     private boolean isNpc(Entity entity) {
-        return entity instanceof LivingEntity && entity.hasMetadata("NPC");
+        if (!(entity instanceof org.bukkit.entity.HumanEntity)) return false;
+        return Bukkit.getPlayer(entity.getUniqueId()) == null;
     }
 
     private Entity findNpc(String name) {
@@ -170,7 +172,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         for (org.bukkit.World world : worlds) {
             for (Entity entity : world.getEntities()) {
                 if (!isNpc(entity) || makers.contains(entity.getUniqueId())) continue;
-                lives.put(entity.getUniqueId(), 1 + random.nextInt(STARTING_LIVES));
+                lives.put(entity.getUniqueId(), 1 + random.nextInt(2));
                 updateNpcDisplay(entity);
                 count++;
             }
