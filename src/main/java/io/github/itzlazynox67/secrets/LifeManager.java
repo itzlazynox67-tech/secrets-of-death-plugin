@@ -121,11 +121,22 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         plugin.saveConfig();
     }
 
-    // Include Bukkit-backed player NPCs/bots even when their plugin does not set NPC metadata.
-    // Real connected players are excluded; packet-only NPCs are not Bukkit entities and cannot be enumerated here.
+    // Cross-plugin NPC detection for server-side NPC entities.
+    // Supports player-like NPCs, common NPC metadata conventions, and scoreboard tags.
+    // Packet-only NPCs cannot be discovered through Bukkit's entity API.
     private boolean isNpc(Entity entity) {
-        if (!(entity instanceof org.bukkit.entity.HumanEntity)) return false;
-        return Bukkit.getPlayer(entity.getUniqueId()) == null;
+        if (entity == null || entity instanceof Player && Bukkit.getPlayer(entity.getUniqueId()) != null) return false;
+        if (entity instanceof org.bukkit.entity.HumanEntity) return Bukkit.getPlayer(entity.getUniqueId()) == null;
+
+        for (String key : List.of("NPC", "npc", "CitizensNPC", "ZNPC", "ZNPCs", "FancyNpcs", "FancyNPC")) {
+            if (entity.hasMetadata(key)) return true;
+        }
+        for (String tag : entity.getScoreboardTags()) {
+            String normalized = tag.toLowerCase(Locale.ROOT);
+            if (normalized.equals("npc") || normalized.startsWith("npc:")
+                    || normalized.equals("citizens") || normalized.startsWith("citizens:")) return true;
+        }
+        return false;
     }
 
     private Entity findNpc(String name) {
