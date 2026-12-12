@@ -161,12 +161,33 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         UUID id = entity.getUniqueId();
         String base = npcBaseNames.computeIfAbsent(id, ignored -> entity.customName() == null
                 ? entity.getName() : PlainTextComponentSerializer.plainText().serialize(entity.customName()));
+
         if (!livesEnabled) {
             entity.customName(null);
             return;
         }
-        if (makers.contains(id)) entity.customName(Component.text("∞ " + base));
-        else entity.customName(Component.text("❤ " + npcLives(entity) + " " + base));
+
+        // NPCs do not pass through updateDisplay(Player), so explicitly set
+        // their below-name scoreboard entry instead of leaving its default 0.
+        int value = makers.contains(id) ? 0 : npcLives(entity);
+        Score npcScore = objective.getScore(entity.getName());
+        npcScore.setScore(value);
+        if (makers.contains(id)) {
+            npcScore.numberFormat(NumberFormat.fixed(
+                    Component.text("❤ INF", TextColor.color(0x000000))));
+            entity.customName(Component.text("∞ " + base));
+        } else {
+            int heartColor = switch (value) {
+                case 5 -> 0xFF5555;
+                case 4 -> 0xFFAA00;
+                case 3 -> 0xFFFF55;
+                case 2 -> 0xAAAAAA;
+                default -> 0x555555;
+            };
+            npcScore.numberFormat(NumberFormat.fixed(
+                    Component.text("❤ " + value, TextColor.color(heartColor))));
+            entity.customName(Component.text("❤ " + value + " " + base));
+        }
         entity.setCustomNameVisible(true);
     }
 
