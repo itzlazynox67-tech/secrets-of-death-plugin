@@ -172,7 +172,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         for (org.bukkit.World world : worlds) {
             for (Entity entity : world.getEntities()) {
                 if (!isNpc(entity) || makers.contains(entity.getUniqueId())) continue;
-                lives.put(entity.getUniqueId(), 1 + random.nextInt(2));
+                lives.put(entity.getUniqueId(), 1 + random.nextInt(5));
                 updateNpcDisplay(entity);
                 count++;
             }
