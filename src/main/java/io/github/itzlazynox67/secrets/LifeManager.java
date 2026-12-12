@@ -390,7 +390,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return Arrays.asList("set", "add", "remove", "maker", "unmaker", "randomnpcs", "randomallnpcs");
+        if (args.length == 1) return Arrays.asList("set", "add", "remove", "random", "maker", "unmaker", "randomnpcs", "randomallnpcs");
         if (args.length == 2) {
             List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
             for (org.bukkit.World world : Bukkit.getWorlds()) for (Entity entity : world.getEntities())
