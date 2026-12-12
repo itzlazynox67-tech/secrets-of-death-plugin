@@ -8,6 +8,10 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.*;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.entity.EntityDeathEvent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -26,6 +30,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     private final Map<UUID, Integer> lives = new HashMap<>();
     private final Set<UUID> makers = new HashSet<>();
     private final Map<UUID, Location> makerRespawns = new HashMap<>();
+    private final Map<UUID, String> npcBaseNames = new HashMap<>();
     private Objective objective;
     private boolean livesEnabled;
 
@@ -37,6 +42,18 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
                 ? Collections.<String>emptySet() : cfg.getConfigurationSection("life-system.lives").getKeys(false)) {
             try { lives.put(UUID.fromString(key), cfg.getInt("life-system.lives." + key, STARTING_LIVES)); }
             catch (IllegalArgumentException ignored) {}
+        }
+        if (cfg.getConfigurationSection("life-system.npc-lives") != null) {
+            for (String key : cfg.getConfigurationSection("life-system.npc-lives").getKeys(false)) {
+                try { lives.put(UUID.fromString(key), cfg.getInt("life-system.npc-lives." + key, STARTING_LIVES)); }
+                catch (IllegalArgumentException ignored) {}
+            }
+        }
+        if (cfg.getConfigurationSection("life-system.npc-names") != null) {
+            for (String key : cfg.getConfigurationSection("life-system.npc-names").getKeys(false)) {
+                try { npcBaseNames.put(UUID.fromString(key), cfg.getString("life-system.npc-names." + key, "NPC")); }
+                catch (IllegalArgumentException ignored) {}
+            }
         }
         for (String key : cfg.getStringList("life-system.makers")) {
             try { makers.add(UUID.fromString(key)); } catch (IllegalArgumentException ignored) {}
@@ -97,7 +114,89 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             plugin.getConfig().set("life-system.lives." + entry.getKey(), entry.getValue());
         List<String> makerIds = makers.stream().map(UUID::toString).toList();
         plugin.getConfig().set("life-system.makers", makerIds);
+        for (Map.Entry<UUID, Integer> entry : lives.entrySet())
+            if (npcBaseNames.containsKey(entry.getKey())) plugin.getConfig().set("life-system.npc-lives." + entry.getKey(), entry.getValue());
+        for (Map.Entry<UUID, String> entry : npcBaseNames.entrySet())
+            plugin.getConfig().set("life-system.npc-names." + entry.getKey(), entry.getValue());
         plugin.saveConfig();
+    }
+
+    // Same NPC marker strategy used by ListSMPEm: NPC metadata plus a living entity.
+    private boolean isNpc(Entity entity) {
+        return entity instanceof LivingEntity && entity.hasMetadata("NPC");
+    }
+
+    private Entity findNpc(String name) {
+        for (org.bukkit.World world : Bukkit.getWorlds()) {
+            for (Entity entity : world.getEntities()) {
+                if (!isNpc(entity)) continue;
+                String custom = entity.customName() == null ? "" : PlainTextComponentSerializer.plainText().serialize(entity.customName());
+                if (entity.getName().equalsIgnoreCase(name) || custom.equalsIgnoreCase(name)
+                        || entity.getUniqueId().toString().equalsIgnoreCase(name)
+                        || entity.getUniqueId().toString().startsWith(name)) return entity;
+            }
+        }
+        return null;
+    }
+
+    private int npcLives(Entity entity) {
+        return lives.computeIfAbsent(entity.getUniqueId(), ignored -> STARTING_LIVES);
+    }
+
+    private void updateNpcDisplay(Entity entity) {
+        if (!isNpc(entity)) return;
+        UUID id = entity.getUniqueId();
+        String base = npcBaseNames.computeIfAbsent(id, ignored -> entity.customName() == null
+                ? entity.getName() : PlainTextComponentSerializer.plainText().serialize(entity.customName()));
+        if (!livesEnabled) {
+            entity.customName(null);
+            return;
+        }
+        if (makers.contains(id)) entity.customName(Component.text("∞ " + base));
+        else entity.customName(Component.text("❤ " + npcLives(entity) + " " + base));
+        entity.setCustomNameVisible(true);
+    }
+
+    private void setNpcLives(Entity entity, int amount) {
+        lives.put(entity.getUniqueId(), Math.max(0, amount));
+        updateNpcDisplay(entity);
+        save();
+        if (amount <= 0) Bukkit.getScheduler().runTask(plugin, entity::remove);
+    }
+
+    private int randomizeNpcs(Collection<org.bukkit.World> worlds) {
+        int count = 0;
+        Random random = new Random();
+        for (org.bukkit.World world : worlds) {
+            for (Entity entity : world.getEntities()) {
+                if (!isNpc(entity) || makers.contains(entity.getUniqueId())) continue;
+                lives.put(entity.getUniqueId(), 1 + random.nextInt(STARTING_LIVES));
+                updateNpcDisplay(entity);
+                count++;
+            }
+        }
+        save();
+        return count;
+    }
+
+    private void handleNpcDeath(EntityDeathEvent event) {
+        Entity entity = event.getEntity();
+        if (!isNpc(entity) || !livesEnabled) return;
+        UUID id = entity.getUniqueId();
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        if (makers.contains(id)) return;
+        int remaining = Math.max(0, npcLives(entity) - 1);
+        lives.put(id, remaining);
+        save();
+        if (remaining <= 0) {
+            Bukkit.getScheduler().runTask(plugin, entity::remove);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onNpcEntityDeath(EntityDeathEvent event) {
+        if (!(event.getEntity() instanceof Player)) handleNpcDeath(event);
     }
 
     public boolean setLivesEnabled(boolean enabled) {
@@ -109,8 +208,12 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         if (enabled) {
             objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
             Bukkit.getOnlinePlayers().forEach(this::updateDisplay);
+            for (org.bukkit.World world : Bukkit.getWorlds())
+                for (Entity entity : world.getEntities()) if (isNpc(entity)) updateNpcDisplay(entity);
         } else {
             board.clearSlot(DisplaySlot.BELOW_NAME);
+            for (org.bukkit.World world : Bukkit.getWorlds())
+                for (Entity entity : world.getEntities()) if (isNpc(entity)) updateNpcDisplay(entity);
         }
         return true;
     }
@@ -139,6 +242,7 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
     public void onDeath(PlayerDeathEvent event) {
         if (!livesEnabled) return;
         Player player = event.getEntity();
+        if (isNpc(player)) { handleNpcDeath(event); return; }
         UUID id = player.getUniqueId();
         if (makers.contains(id)) {
             event.setKeepInventory(true);
@@ -189,10 +293,28 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             sender.sendMessage(makers.contains(id) ? "§d∞ §fMaker — Infinite Lives" : "§c❤ §fLives: §e" + getLives(id) + "/5");
             return true;
         }
-        if (args.length == 1 && !args[0].equalsIgnoreCase("maker") && !args[0].equalsIgnoreCase("unmaker")) {
+        if (args.length == 1 && !args[0].equalsIgnoreCase("maker") && !args[0].equalsIgnoreCase("unmaker")
+                && !args[0].equalsIgnoreCase("randomnpcs") && !args[0].equalsIgnoreCase("randomallnpcs")) {
             Player target = Bukkit.getPlayerExact(args[0]);
-            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
-            sender.sendMessage(makers.contains(target.getUniqueId()) ? target.getName() + ": Maker (∞)" : target.getName() + ": " + getLives(target.getUniqueId()) + " lives");
+            if (target != null) {
+                sender.sendMessage(makers.contains(target.getUniqueId()) ? target.getName() + ": Maker (∞)" : target.getName() + ": " + getLives(target.getUniqueId()) + " lives");
+                return true;
+            }
+            Entity npc = findNpc(args[0]);
+            if (npc != null) {
+                sender.sendMessage(npc.getName() + ": " + (makers.contains(npc.getUniqueId()) ? "Maker (∞)" : npcLives(npc) + " lives"));
+                updateNpcDisplay(npc);
+                return true;
+            }
+            sender.sendMessage("§cNo online player or loaded NPC found with that name.");
+            return true;
+        }
+        if (args.length == 1 && (args[0].equalsIgnoreCase("randomnpcs") || args[0].equalsIgnoreCase("randomallnpcs"))) {
+            if (!sender.hasPermission("secrets.lives.admin")) { sender.sendMessage("§cYou don't have permission."); return true; }
+            Collection<org.bukkit.World> worlds = args[0].equalsIgnoreCase("randomallnpcs")
+                    ? Bukkit.getWorlds() : sender instanceof Player p ? List.of(p.getWorld()) : Bukkit.getWorlds();
+            int count = randomizeNpcs(worlds);
+            sender.sendMessage("§aRandomized lives for " + count + " loaded NPCs.");
             return true;
         }
         if (!sender.hasPermission("secrets.lives.admin")) { sender.sendMessage("§cYou don't have permission."); return true; }
@@ -215,26 +337,39 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
             save(); updateDisplay(target); return true;
         }
         if (args.length == 3 && (action.equals("set") || action.equals("add") || action.equals("remove"))) {
-            Player target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
             int amount;
             try { amount = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { sender.sendMessage("§cAmount must be a number."); return true; }
             if (amount < 0) { sender.sendMessage("§cAmount cannot be negative."); return true; }
-            UUID id = target.getUniqueId();
-            int result = action.equals("set") ? amount : action.equals("add") ? getLives(id) + amount : Math.max(0, getLives(id) - amount);
-            lives.put(id, result); save(); updateDisplay(target);
-            sender.sendMessage("§a" + target.getName() + " now has " + result + " lives.");
-            target.sendMessage("§c❤ §fYour lives have been set to §e" + result + "§f.");
-            if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target != null) {
+                UUID id = target.getUniqueId();
+                int result = action.equals("set") ? amount : action.equals("add") ? getLives(id) + amount : Math.max(0, getLives(id) - amount);
+                lives.put(id, result); save(); updateDisplay(target);
+                sender.sendMessage("§a" + target.getName() + " now has " + result + " lives.");
+                target.sendMessage("§c❤ §fYour lives have been set to §e" + result + "§f.");
+                if (result > 0 && target.getGameMode() == GameMode.SPECTATOR) target.setGameMode(GameMode.SURVIVAL);
+                return true;
+            }
+            Entity npc = findNpc(args[1]);
+            if (npc == null) { sender.sendMessage("§cNo online player or loaded NPC found with that name."); return true; }
+            int current = npcLives(npc);
+            int result = action.equals("set") ? amount : action.equals("add") ? current + amount : Math.max(0, current - amount);
+            setNpcLives(npc, result);
+            sender.sendMessage("§aNPC " + npc.getName() + " now has " + result + " lives.");
             return true;
         }
-        sender.sendMessage("§e/lives [player] | /lives set|add|remove <player> <amount> | /lives maker|unmaker <player>");
+        sender.sendMessage("§e/lives [player|npc] | /lives set|add|remove <player|npc> <amount> | /lives randomnpcs | /lives randomallnpcs | /lives maker|unmaker <player>");
         return true;
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return Arrays.asList("set", "add", "remove", "maker", "unmaker");
-        if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        if (args.length == 1) return Arrays.asList("set", "add", "remove", "maker", "unmaker", "randomnpcs", "randomallnpcs");
+        if (args.length == 2) {
+            List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+            for (org.bukkit.World world : Bukkit.getWorlds()) for (Entity entity : world.getEntities())
+                if (isNpc(entity)) names.add(entity.getName());
+            return names;
+        }
         return Collections.emptyList();
     }
 }
