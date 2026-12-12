@@ -321,20 +321,47 @@ public final class LifeManager implements Listener, CommandExecutor, TabComplete
         String action = args[0].toLowerCase(Locale.ROOT);
         if ((action.equals("maker") || action.equals("unmaker")) && args.length == 2) {
             Player target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) { sender.sendMessage("§cPlayer must be online."); return true; }
-            UUID id = target.getUniqueId();
+            if (target != null) {
+                UUID id = target.getUniqueId();
+                if (action.equals("maker")) {
+                    makers.add(id);
+                    target.setGameMode(GameMode.SURVIVAL);
+                    sender.sendMessage("§d" + target.getName() + " is now a Maker.");
+                    target.sendMessage("§dYou have been given Maker status. You have infinite lives.");
+                } else {
+                    makers.remove(id);
+                    lives.putIfAbsent(id, STARTING_LIVES);
+                    sender.sendMessage("§eMaker status removed from " + target.getName() + ".");
+                    target.sendMessage("§eYour Maker status has been removed. Normal lives now apply.");
+                }
+                save(); updateDisplay(target); return true;
+            }
+            Entity npc = findNpc(args[1]);
+            if (npc == null) { sender.sendMessage("§cNo online player or loaded NPC found with that name."); return true; }
+            UUID id = npc.getUniqueId();
             if (action.equals("maker")) {
                 makers.add(id);
-                target.setGameMode(GameMode.SURVIVAL);
-                sender.sendMessage("§d" + target.getName() + " is now a Maker.");
-                target.sendMessage("§dYou have been given Maker status. You have infinite lives.");
+                sender.sendMessage("§dNPC " + npc.getName() + " is now a Maker with infinite lives.");
             } else {
                 makers.remove(id);
                 lives.putIfAbsent(id, STARTING_LIVES);
-                sender.sendMessage("§eMaker status removed from " + target.getName() + ".");
-                target.sendMessage("§eYour Maker status has been removed. Normal lives now apply.");
+                sender.sendMessage("§eMaker status removed from NPC " + npc.getName() + ".");
             }
-            save(); updateDisplay(target); return true;
+            save(); updateNpcDisplay(npc); return true;
+        }
+        if (args.length == 2 && action.equals("random")) {
+            Player playerTarget = Bukkit.getPlayerExact(args[1]);
+            int amount = 1 + new Random().nextInt(STARTING_LIVES);
+            if (playerTarget != null) {
+                lives.put(playerTarget.getUniqueId(), amount); save(); updateDisplay(playerTarget);
+                sender.sendMessage("§aRandomized " + playerTarget.getName() + " to " + amount + " lives.");
+                return true;
+            }
+            Entity npcTarget = findNpc(args[1]);
+            if (npcTarget == null) { sender.sendMessage("§cNo online player or loaded NPC found with that name."); return true; }
+            setNpcLives(npcTarget, amount);
+            sender.sendMessage("§aRandomized NPC " + npcTarget.getName() + " to " + amount + " lives.");
+            return true;
         }
         if (args.length == 3 && (action.equals("set") || action.equals("add") || action.equals("remove"))) {
             int amount;
